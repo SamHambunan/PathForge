@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CodingPlayground } from "@/components/coding-playground";
 import { LessonMarkdown } from "@/components/lesson-markdown";
 import { LessonQuickCheck } from "@/components/lesson-quick-check";
+import { LessonTutorDrawer } from "@/components/lesson-tutor-drawer";
 import { MermaidDiagram } from "@/components/mermaid-diagram";
 import {
   ApiError,
@@ -282,7 +283,7 @@ export function LessonWorkspace({ lessonId }: { lessonId: number }) {
     <div
       className={`mx-auto transition-[max-width,grid-template-columns,gap] duration-200 ease-out lg:grid lg:items-start ${
         isPlaygroundOpen
-          ? "max-w-[72rem] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
+          ? "max-w-[72rem] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:max-xl:has-[[data-lesson-tutor][open]]:grid-cols-1"
           : "max-w-[44rem] gap-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,0fr)]"
       }`}
     >
@@ -350,6 +351,8 @@ export function LessonWorkspace({ lessonId }: { lessonId: number }) {
                 {isPlaygroundOpen ? "Close Playground" : "Open Playground"}
               </span>
             </button>
+
+            <LessonTutorDrawer key={lesson.id} lessonId={lesson.id} lessonTitle={lesson.title} />
 
             <CompletionToggleButton
               isCompleted={lesson.is_completed}

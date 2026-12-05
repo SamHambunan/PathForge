@@ -439,6 +439,33 @@ export function submitQuickCheck(
   });
 }
 
+export interface TutorMessage {
+  id: number;
+  role: "user" | "assistant";
+  content: string;
+  created_at: string;
+}
+
+interface TutorMessagesResponse {
+  messages: TutorMessage[];
+}
+
+export function fetchTutorMessages(lessonId: number): Promise<TutorMessagesResponse> {
+  return apiFetch<TutorMessagesResponse>(`/api/lessons/${lessonId}/tutor/messages`, {
+    cache: "no-store",
+  });
+}
+
+export function sendTutorMessage(
+  lessonId: number,
+  message: string,
+): Promise<TutorMessagesResponse> {
+  return apiFetch<TutorMessagesResponse>(`/api/lessons/${lessonId}/tutor/messages`, {
+    method: "POST",
+    body: JSON.stringify({ message }),
+  });
+}
+
 export type PlaygroundLanguage = "javascript" | "python";
 
 export const PLAYGROUND_LANGUAGE_LABELS: Record<PlaygroundLanguage, string> = {
