@@ -18,21 +18,14 @@ function NavLinks({
   onNavigate,
 }: {
   pathname: string;
-  variant: "bar" | "mobile" | "rail";
+  variant: "bar" | "mobile";
   onNavigate?: () => void;
 }) {
   return (
     <>
       {WORKSPACE_NAV.map((item) => {
         const isActive = pathname === item.href;
-        const className =
-          variant === "rail"
-            ? `block rounded-[5px] border px-3 py-2 text-[13px] transition-colors duration-150 ${
-                isActive
-                  ? "border-surface-6 bg-surface-white font-semibold text-surface-6"
-                  : "border-transparent font-medium text-surface-5 hover:border-surface-2 hover:bg-surface-white hover:text-surface-6"
-              }`
-            : `rounded-[5px] px-3 ${variant === "mobile" ? "py-2 text-sm" : "py-1.5 text-[13px]"} transition-colors duration-150 ${
+        const className = `rounded-[5px] px-3 ${variant === "mobile" ? "py-2 text-sm" : "py-1.5 text-[13px]"} transition-colors duration-150 ${
                 isActive
                   ? "bg-surface-1 font-semibold text-surface-6"
                   : "font-medium text-surface-5 hover:bg-surface-0 hover:text-surface-6"
@@ -42,6 +35,7 @@ function NavLinks({
           <Link
             key={item.href}
             href={item.href}
+            aria-current={isActive ? "page" : undefined}
             onClick={onNavigate}
             className={className}
           >
@@ -50,6 +44,38 @@ function NavLinks({
         );
       })}
     </>
+  );
+}
+
+export function WeakTopicsList({ onNavigate }: { onNavigate?: () => void }) {
+  const { dashboard, listStatus } = useRoadmapWorkspace();
+  if (listStatus !== "ready" || !dashboard) return null;
+
+  return (
+    <section aria-label="WeakTopics" className="mt-5 border-t border-surface-2 pt-4">
+      <h2 className="px-2 text-xs font-semibold text-surface-6">WeakTopics</h2>
+      {dashboard.weak_topics.length === 0 ? (
+        <p className="px-2 py-2 text-xs text-surface-5">No active WeakTopics.</p>
+      ) : (
+        <ul className="mt-2 space-y-1">
+          {dashboard.weak_topics.map(({ lesson, roadmap, score_percent }) => (
+            <li key={lesson.id}>
+              <Link
+                href={`/lessons/${lesson.id}`}
+                onClick={onNavigate}
+                className="flex items-start justify-between gap-2 rounded-[5px] px-2 py-2 text-xs hover:bg-surface-1"
+              >
+                <span className="min-w-0 break-words">
+                  <span className="block font-medium">{lesson.title}</span>
+                  <span className="mt-0.5 block text-surface-5">{roadmap.title}</span>
+                </span>
+                <span className="shrink-0 font-mono text-weak tabular-nums">{score_percent}%</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -272,7 +298,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
             <BrandMark href="/dashboard" />
             <nav
               aria-label="Primary"
-              className="hidden md:flex lg:hidden items-center gap-1"
+              className="hidden md:flex items-center gap-1"
             >
               <NavLinks pathname={pathname} variant="bar" />
             </nav>
@@ -327,7 +353,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
         {mobileMenuOpen && (
           <div
             id="mobile-workspace-nav"
-            className="border-b border-surface-2 bg-surface-white px-4 py-3 md:hidden"
+            className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-b border-surface-2 bg-surface-white px-4 py-3 md:hidden"
           >
             <nav aria-label="Mobile Primary" className="flex flex-col gap-1">
               <NavLinks
@@ -337,6 +363,9 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
               />
             </nav>
             <RoadmapSwitcher onSelect={() => setMobileMenuOpen(false)} />
+            {pathname !== "/dashboard" && (
+              <WeakTopicsList onNavigate={() => setMobileMenuOpen(false)} />
+            )}
             <div className="mt-3 flex items-center justify-between border-t border-surface-2 pt-3">
               <div className="min-w-0">
                 <p className="truncate text-[13px] font-medium text-surface-6">
@@ -359,28 +388,11 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
         )}
       </header>
 
-      <div className="flex-1 grid lg:grid-cols-[248px_1fr]">
-        <aside className="hidden lg:flex flex-col justify-between border-r border-surface-2 bg-surface-0 px-4 py-5">
-          <div>
-            <p className="px-2 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-surface-5">
-              Workspace
-            </p>
-            <nav aria-label="Workspace Sidebar" className="mt-2 space-y-1">
-              <NavLinks pathname={pathname} variant="rail" />
-            </nav>
+      <div className="flex-1 grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] lg:grid-cols-[248px_minmax(0,1fr)]">
+        <aside aria-label="Learning workspace" className="hidden border-r border-surface-2 bg-surface-0 px-4 md:block">
+          <div className="sticky top-14 max-h-[calc(100dvh-3.5rem)] overflow-y-auto pb-5">
             <RoadmapSwitcher />
-          </div>
-
-          <div className="rounded-[6px] border border-surface-2 bg-surface-white p-3">
-            <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-surface-5">
-              Learner
-            </p>
-            <p className="mt-1 truncate text-[13px] font-medium text-surface-6">
-              {learner.name}
-            </p>
-            <p className="truncate font-mono text-[11px] text-surface-5">
-              {learner.email}
-            </p>
+            <WeakTopicsList />
           </div>
         </aside>
 

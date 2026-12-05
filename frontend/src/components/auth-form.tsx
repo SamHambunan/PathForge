@@ -34,6 +34,7 @@ export function AuthForm({ mode }: AuthFormProps) {
   }, [status, router]);
 
   const isRegister = mode === "register";
+  const showDemo = !isRegister && process.env.NEXT_PUBLIC_DEMO_ENABLED === "true";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -82,9 +83,25 @@ export function AuthForm({ mode }: AuthFormProps) {
           </h1>
           <p className="mt-1.5 text-[13px] leading-5 text-surface-5">
             {isRegister
-              ? "Start a personal curriculum workspace with zero email verification delay."
-              : "Resume your Roadmaps, Lessons, QuickChecks, and Playground practice."}
+              ? "Register to save your Roadmaps and learning progress."
+              : "Resume your Roadmaps, review QuickCheck scores, and revisit WeakTopics."}
           </p>
+
+          {showDemo && (
+            <button
+              type="button"
+              disabled={submitting || status === "authenticated"}
+              onClick={() => {
+                setEmail("demo@pathforge.example");
+                setPassword("PathforgeDemo2026!");
+                setFormError(null);
+                setFieldErrors({});
+              }}
+              className="mt-4 rounded-[5px] border border-surface-3 px-3 py-2 text-sm font-medium hover:bg-surface-1 disabled:opacity-60"
+            >
+              Fill in demo credentials
+            </button>
+          )}
 
           {formError && (
             <div

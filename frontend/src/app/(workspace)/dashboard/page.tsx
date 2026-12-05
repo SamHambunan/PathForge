@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
+import { DashboardProgress, RecentQuickChecks } from "@/components/dashboard-progress";
 import { GoalPromptComposer } from "@/components/goal-prompt-composer";
 import { useRoadmapWorkspace } from "@/components/roadmap-workspace-provider";
 import { RoadmapSkeleton, RoadmapView } from "@/components/roadmap-view";
+import { WeakTopicsList } from "@/components/workspace-shell";
 import {
   ApiError,
   fetchRoadmap,
@@ -52,6 +54,7 @@ function RetryAlert({
 export default function DashboardPage() {
   const { learner } = useAuth();
   const {
+    dashboard,
     roadmaps,
     selectedRoadmapId,
     isComposing,
@@ -189,10 +192,10 @@ export default function DashboardPage() {
       <div className="flex flex-col gap-4 border-b border-surface-2 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-[-0.02em] text-surface-6">
-            {learner ? `${learner.name}'s Roadmaps` : "Roadmaps"}
+            Learner Dashboard
           </h1>
           <p className="mt-1 text-sm text-surface-5">
-            Turn one learning goal into an editable curriculum of Modules and Lesson stubs.
+            {learner?.name}
           </p>
         </div>
 
@@ -212,7 +215,7 @@ export default function DashboardPage() {
       </div>
 
       {listStatus === "ready" && roadmaps.length > 0 && !isGenerating && (
-        <div className="lg:hidden">
+        <div className="md:hidden">
           <p className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-surface-5">
             Switch Roadmap
           </p>
@@ -244,8 +247,13 @@ export default function DashboardPage() {
 
       {listStatus === "loading" && <RoadmapSkeleton label="Loading Roadmaps…" />}
 
-      {listStatus === "error" && listError && (
-        <RetryAlert message={listError} onRetry={retryLoadRoadmaps} />
+      {listError && (
+        <RetryAlert
+          message={listStatus === "ready"
+            ? "Unable to refresh progress. Your Roadmaps are still available."
+            : listError}
+          onRetry={retryLoadRoadmaps}
+        />
       )}
 
       {isGenerating && (
@@ -289,6 +297,17 @@ export default function DashboardPage() {
         />
       )}
 
+      {listStatus === "ready" && dashboard && (
+        <DashboardProgress
+          dashboard={dashboard}
+          roadmap={activeRoadmap?.id === selectedRoadmapId ? activeRoadmap : null}
+        />
+      )}
+
+      <div className="md:hidden">
+        <WeakTopicsList />
+      </div>
+
       {showingRoadmap && activeRoadmap && (
         <RoadmapView
           key={activeRoadmap.id}
@@ -296,6 +315,10 @@ export default function DashboardPage() {
           onRoadmapChange={handleRoadmapChange}
           onRoadmapDeleted={handleRoadmapDeleted}
         />
+      )}
+
+      {listStatus === "ready" && dashboard && (
+        <RecentQuickChecks attempts={dashboard.recent_quick_checks} />
       )}
     </div>
   );

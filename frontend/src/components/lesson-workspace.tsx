@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CodingPlayground } from "@/components/coding-playground";
 import { LessonMarkdown } from "@/components/lesson-markdown";
 import { LessonQuickCheck } from "@/components/lesson-quick-check";
+import { useRoadmapWorkspace } from "@/components/roadmap-workspace-provider";
 import { MermaidDiagram } from "@/components/mermaid-diagram";
 import {
   ApiError,
@@ -120,6 +121,7 @@ function CompletionToggleButton({
 }
 
 export function LessonWorkspace({ lessonId }: { lessonId: number }) {
+  const { refreshDashboard } = useRoadmapWorkspace();
   const [lesson, setLesson] = useState<LessonDetail | null>(null);
   const [loadState, setLoadState] = useState<LoadState>({
     status: "loading",
@@ -188,6 +190,7 @@ export function LessonWorkspace({ lessonId }: { lessonId: number }) {
         !lesson.is_completed,
       );
       setLesson(response.lesson);
+      refreshDashboard();
     } catch (err) {
       setCompletionError(
         err instanceof Error
@@ -587,7 +590,10 @@ export function LessonWorkspace({ lessonId }: { lessonId: number }) {
         questions={content.quick_check}
         initialAttempt={lesson.latest_quick_check_attempt ?? null}
         isLessonCompleted={lesson.is_completed}
-        onAttemptGraded={setLesson}
+        onAttemptGraded={(updatedLesson) => {
+          setLesson(updatedLesson);
+          refreshDashboard();
+        }}
       />
 
       <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-surface-2 pt-6">
