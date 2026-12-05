@@ -34,12 +34,7 @@ class LessonController extends Controller
     {
         Gate::authorize('update', $lesson);
 
-        $isCompleted = $request->boolean('is_completed');
-
-        $lesson->is_completed = $isCompleted;
-        $lesson->completed_at = $isCompleted ? ($lesson->completed_at ?? now()) : null;
-        $lesson->save();
-
+        $lesson->markCompleted($request->boolean('is_completed'));
         $lesson->load('module.roadmap');
 
         return response()->json([

@@ -13,6 +13,10 @@ class LessonStubResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $latestAttempt = $this->relationLoaded('latestQuickCheckAttempt')
+            ? $this->latestQuickCheckAttempt
+            : null;
+
         return [
             'id' => $this->id,
             'module_id' => $this->module_id,
@@ -24,6 +28,8 @@ class LessonStubResource extends JsonResource
             'is_completed' => $this->is_completed,
             'completed_at' => $this->completed_at?->toIso8601String(),
             'generated_at' => $this->generated_at?->toIso8601String(),
+            'is_weak_topic' => $latestAttempt?->isWeakTopic() ?? false,
+            'latest_score_percent' => $latestAttempt?->score_percent,
         ];
     }
 }
