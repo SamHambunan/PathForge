@@ -36,4 +36,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(Roadmap::class);
     }
+
+    public function playgroundSubmissions(): HasMany
+    {
+        return $this->hasMany(PlaygroundSubmission::class);
+    }
 }
