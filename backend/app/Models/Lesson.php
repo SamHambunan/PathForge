@@ -38,4 +38,9 @@ class Lesson extends Model
     {
         return $this->belongsTo(Module::class);
     }
+
+    public function isHydrated(): bool
+    {
+        return $this->content_json !== null;
+    }
 }

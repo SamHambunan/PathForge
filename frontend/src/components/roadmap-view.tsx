@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   createLesson,
   createModule,
@@ -1082,9 +1083,12 @@ export function RoadmapView({
                                 <span className="shrink-0 font-mono text-xs text-surface-5 tabular-nums">
                                   {moduleIdx + 1}.{lessonIdx + 1}
                                 </span>
-                                <span className="text-sm font-medium text-surface-6">
+                                <Link
+                                  href={`/lessons/${lesson.id}`}
+                                  className="text-sm font-medium text-surface-6 underline-offset-4 hover:underline"
+                                >
                                   {lesson.title}
-                                </span>
+                                </Link>
                                 {lesson.estimated_minutes !== null && (
                                   <span className="font-mono text-xs text-surface-5 tabular-nums">
                                     {lesson.estimated_minutes} min
@@ -1094,10 +1098,16 @@ export function RoadmapView({
                                   className={`rounded-[4px] border px-2 py-0.5 text-[11px] font-medium ${
                                     lesson.is_completed
                                       ? "border-pass/30 bg-pass/10 text-pass"
-                                      : "border-surface-2 bg-surface-0 text-surface-5"
+                                      : lesson.is_hydrated
+                                        ? "border-surface-3 bg-surface-white text-surface-6"
+                                        : "border-surface-2 bg-surface-0 text-surface-5"
                                   }`}
                                 >
-                                  {lesson.is_completed ? "Completed" : "Lesson stub"}
+                                  {lesson.is_completed
+                                    ? "Completed"
+                                    : lesson.is_hydrated
+                                      ? "Ready"
+                                      : "Lesson stub"}
                                 </span>
                               </div>
                               {lesson.summary && (

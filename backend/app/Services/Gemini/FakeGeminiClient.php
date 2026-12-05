@@ -7,6 +7,8 @@ use Illuminate\Support\Str;
 
 class FakeGeminiClient implements GeminiClient
 {
+    public int $generateLessonCalls = 0;
+
     public function generateRoadmap(string $goalPrompt, ?Track $preferredTrack = null): RoadmapDraft
     {
         $track = $preferredTrack ?? $this->inferTrack($goalPrompt);
@@ -79,6 +81,153 @@ class FakeGeminiClient implements GeminiClient
                             'estimated_minutes' => 8,
                         ],
                     ],
+                ],
+            ],
+        ]);
+    }
+
+    public function generateLesson(
+        string $roadmapTitle,
+        Track $track,
+        string $moduleTitle,
+        string $lessonTitle,
+        string $lessonSummary,
+        ?int $estimatedMinutes = null,
+    ): LessonContentDraft {
+        $this->generateLessonCalls++;
+
+        $usesPython = in_array($track, [Track::Databases, Track::Cybersecurity, Track::SystemsProgramming], true);
+        $language = $usesPython ? 'python' : 'javascript';
+
+        $code = $usesPython
+            ? "def execute_step(payload: dict, seen_keys: dict) -> dict:\n    key = payload.get(\"idempotency_key\")\n    if not key:\n        raise ValueError(\"idempotency_key is required\")\n    if key in seen_keys:\n        return seen_keys[key]\n    result = {\"status\": \"applied\", \"key\": key}\n    seen_keys[key] = result\n    return result"
+            : "function executeStep(payload, seenKeys) {\n  if (!payload || !payload.idempotencyKey) {\n    throw new Error(\"idempotencyKey is required\");\n  }\n  if (seenKeys.has(payload.idempotencyKey)) {\n    return seenKeys.get(payload.idempotencyKey);\n  }\n  const result = { status: \"applied\", key: payload.idempotencyKey };\n  seenKeys.set(payload.idempotencyKey, result);\n  return result;\n}";
+
+        $starterCode = $usesPython
+            ? "def process_once(key: str, store: dict) -> dict:\n    # Return cached outcome when key exists; otherwise compute and store.\n    pass\n"
+            : "function processOnce(key, store) {\n  // Return cached outcome when key exists; otherwise compute and store.\n}\n";
+
+        $explanation = <<<MD
+## Why {$lessonTitle} Matters
+
+{$lessonSummary} Inside **{$moduleTitle}** ({$track->label()}), establishing explicit boundaries before mutating state prevents subtle regressions under retries, concurrent callers, and partial failures.
+
+## Step-by-Step Execution Flow
+
+1. **Validate at the trust boundary** — reject missing or malformed inputs before touching state.
+2. **Check prior outcomes atomically** — avoid time-of-check to time-of-use gaps between lookup and write.
+3. **Return a deterministic contract** — callers should receive the same shape whether the work ran now or replayed from cache.
+
+```text
+Request -> Validate Contract -> Check State -> Persist Outcome -> Return Payload
+```
+
+> Treat every external dependency and retry path as something that can fail halfway through—design the state transition so repeating it stays safe.
+MD;
+
+        $mermaid = <<<'MERMAID'
+flowchart TD
+    A["Incoming Request"] --> B{"Valid Contract?"}
+    B -->|No| C["Reject 422"]
+    B -->|Yes| D{"Already Processed?"}
+    D -->|Yes| E["Return Cached Outcome"]
+    D -->|No| F["Persist & Apply State"]
+    F --> G["Return 200 Response"]
+MERMAID;
+
+        return LessonContentDraft::fromArray([
+            'objectives' => [
+                "Explain the core contract behind {$lessonTitle} within {$track->label()}",
+                'Trace valid and invalid inputs through an atomic state transition',
+                'Spot concurrency and boundary-validation pitfalls before shipping code',
+            ],
+            'explanation_markdown' => $explanation,
+            'mermaid_diagram' => $mermaid,
+            'annotated_code' => [
+                'language' => $language,
+                'code' => $code,
+                'annotations' => [
+                    [
+                        'line' => '2-4',
+                        'note' => 'Enforce required invariants at the entry boundary before reading or mutating state.',
+                    ],
+                    [
+                        'line' => $usesPython ? '5-6' : '5-7',
+                        'note' => 'Short-circuit repeat requests with the recorded outcome instead of re-executing side effects.',
+                    ],
+                    [
+                        'line' => $usesPython ? '7-9' : '8-10',
+                        'note' => 'Persist the new outcome together with the state transition so retries remain consistent.',
+                    ],
+                ],
+            ],
+            'common_pitfalls' => [
+                [
+                    'title' => 'Validating after partial writes',
+                    'explanation' => 'Mutating downstream state before checking all preconditions leaves partial records behind when validation fails.',
+                ],
+                [
+                    'title' => 'Holding transactions across external network calls',
+                    'explanation' => 'Wrapping slow HTTP calls inside a database lock exhausts connection pools and stalls unrelated requests.',
+                ],
+                [
+                    'title' => 'Swallowing upstream failure signals',
+                    'explanation' => 'Turning invalid or unavailable dependency responses into generic 200 payloads hides data corruption until much later.',
+                ],
+            ],
+            'playground_exercise' => [
+                'prompt' => "Implement a deterministic handler for {$lessonTitle} that validates the input key and avoids duplicate execution.",
+                'language' => $language,
+                'starter_code' => $starterCode,
+            ],
+            'quick_check' => [
+                [
+                    'id' => 'q1',
+                    'question' => "In {$lessonTitle}, where should input contract validation happen?",
+                    'options' => [
+                        'At the entry boundary before any state mutation',
+                        'Only in the browser after the server responds',
+                        'Inside a background cleanup job next week',
+                        'After committing the database transaction',
+                    ],
+                    'correct_index' => 0,
+                    'explanation' => 'Validating at the boundary prevents partial or corrupted writes from ever entering persistence.',
+                ],
+                [
+                    'id' => 'q2',
+                    'question' => 'Why should external AI or HTTP calls run outside a database write transaction?',
+                    'options' => [
+                        'Database transactions automatically encrypt HTTP headers',
+                        'Keeping locks open during slow network I/O blocks concurrent queries and risks pool exhaustion',
+                        'SQL databases cannot store JSON payloads',
+                        'HTTP clients require root privileges inside transactions',
+                    ],
+                    'correct_index' => 1,
+                    'explanation' => 'Compute or fetch external payloads first, then open a short transaction solely for atomic persistence.',
+                ],
+                [
+                    'id' => 'q3',
+                    'question' => 'What happens when a repeated request hits an already recorded key?',
+                    'options' => [
+                        'It deletes the previous record and starts over',
+                        'It executes the side effect a second time',
+                        'It returns the previously recorded outcome without duplicating side effects',
+                        'It returns HTTP 500 to force a manual reset',
+                    ],
+                    'correct_index' => 2,
+                    'explanation' => 'Returning the stored outcome guarantees at-most-once execution across retries.',
+                ],
+                [
+                    'id' => 'q4',
+                    'question' => 'How should the system behave when an upstream dependency returns invalid structured data?',
+                    'options' => [
+                        'Persist the partial payload anyway and ignore missing fields',
+                        'Reject the payload, keep existing state intact, and return a clear 502 error',
+                        'Expose raw stack traces directly to unauthenticated users',
+                        'Mark the lesson completed automatically',
+                    ],
+                    'correct_index' => 1,
+                    'explanation' => 'Strict schema validation protects persisted state and surfaces a clean 502/503 recovery path.',
                 ],
             ],
         ]);

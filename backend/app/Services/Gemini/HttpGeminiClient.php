@@ -70,6 +70,122 @@ PROMPT;
         );
     }
 
+    public function generateLesson(
+        string $roadmapTitle,
+        Track $track,
+        string $moduleTitle,
+        string $lessonTitle,
+        string $lessonSummary,
+        ?int $estimatedMinutes = null,
+    ): LessonContentDraft {
+        $minutes = $estimatedMinutes ?? 10;
+
+        $systemInstruction = <<<PROMPT
+You are Pathforge, a senior software engineering instructor writing a focused {$minutes}-minute bite-sized Lesson.
+Return clear, accurate technical instruction without fluff:
+- 2 to 6 concrete learning objectives.
+- `explanation_markdown`: structured step-by-step Markdown (headings, short paragraphs, bullet lists, inline/fenced code; never raw HTML).
+- `mermaid_diagram`: valid Mermaid `flowchart TD` or `sequenceDiagram` syntax (quote node labels containing parentheses or punctuation, no HTML tags).
+- `annotated_code`: concise working example with line-referenced annotations (`line` as a string such as "1" or "4-6").
+- `common_pitfalls`: 2 to 6 realistic engineering mistakes and why they happen.
+- `playground_exercise`: hands-on coding exercise in `javascript` or `python` with runnable `starter_code`.
+- `quick_check`: 3 to 5 multiple-choice questions (`id`, `question`, exactly 4 `options`, `correct_index` 0..3, and a concise `explanation`).
+PROMPT;
+
+        $responseSchema = [
+            'type' => 'OBJECT',
+            'required' => [
+                'objectives',
+                'explanation_markdown',
+                'mermaid_diagram',
+                'annotated_code',
+                'common_pitfalls',
+                'playground_exercise',
+                'quick_check',
+            ],
+            'properties' => [
+                'objectives' => [
+                    'type' => 'ARRAY',
+                    'items' => ['type' => 'STRING'],
+                ],
+                'explanation_markdown' => ['type' => 'STRING'],
+                'mermaid_diagram' => ['type' => 'STRING'],
+                'annotated_code' => [
+                    'type' => 'OBJECT',
+                    'required' => ['language', 'code', 'annotations'],
+                    'properties' => [
+                        'language' => ['type' => 'STRING'],
+                        'code' => ['type' => 'STRING'],
+                        'annotations' => [
+                            'type' => 'ARRAY',
+                            'items' => [
+                                'type' => 'OBJECT',
+                                'required' => ['line', 'note'],
+                                'properties' => [
+                                    'line' => ['type' => 'STRING'],
+                                    'note' => ['type' => 'STRING'],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+                'common_pitfalls' => [
+                    'type' => 'ARRAY',
+                    'items' => [
+                        'type' => 'OBJECT',
+                        'required' => ['title', 'explanation'],
+                        'properties' => [
+                            'title' => ['type' => 'STRING'],
+                            'explanation' => ['type' => 'STRING'],
+                        ],
+                    ],
+                ],
+                'playground_exercise' => [
+                    'type' => 'OBJECT',
+                    'required' => ['prompt', 'language', 'starter_code'],
+                    'properties' => [
+                        'prompt' => ['type' => 'STRING'],
+                        'language' => ['type' => 'STRING', 'enum' => ['javascript', 'python']],
+                        'starter_code' => ['type' => 'STRING'],
+                    ],
+                ],
+                'quick_check' => [
+                    'type' => 'ARRAY',
+                    'items' => [
+                        'type' => 'OBJECT',
+                        'required' => ['id', 'question', 'options', 'correct_index', 'explanation'],
+                        'properties' => [
+                            'id' => ['type' => 'STRING'],
+                            'question' => ['type' => 'STRING'],
+                            'options' => [
+                                'type' => 'ARRAY',
+                                'items' => ['type' => 'STRING'],
+                            ],
+                            'correct_index' => ['type' => 'INTEGER'],
+                            'explanation' => ['type' => 'STRING'],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+
+        $learnerPrompt = implode("\n", [
+            "Roadmap: {$roadmapTitle}",
+            "Track: {$track->label()} ({$track->value})",
+            "Module: {$moduleTitle}",
+            "Lesson Title: {$lessonTitle}",
+            "Lesson Summary: {$lessonSummary}",
+            "Target Duration: {$minutes} minutes",
+        ]);
+
+        return $this->requestJson(
+            systemInstruction: $systemInstruction,
+            learnerPrompt: $learnerPrompt,
+            responseSchema: $responseSchema,
+            hydrator: static fn (array $decoded): LessonContentDraft => LessonContentDraft::fromArray($decoded),
+        );
+    }
+
     /**
      * @template T
      *

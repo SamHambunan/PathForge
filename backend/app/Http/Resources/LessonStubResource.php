@@ -20,7 +20,7 @@ class LessonStubResource extends JsonResource
             'summary' => $this->summary,
             'order_index' => $this->order_index,
             'estimated_minutes' => $this->estimated_minutes,
-            'is_hydrated' => $this->generated_at !== null || $this->content_json !== null,
+            'is_hydrated' => $this->isHydrated(),
             'is_completed' => $this->is_completed,
             'completed_at' => $this->completed_at?->toIso8601String(),
             'generated_at' => $this->generated_at?->toIso8601String(),

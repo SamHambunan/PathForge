@@ -29,7 +29,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::post('/modules/{module}/reorder', [ModuleController::class, 'reorder']);
 
     Route::post('/modules/{module}/lessons', [LessonController::class, 'store']);
+    Route::get('/lessons/{lesson}', [LessonController::class, 'show']);
     Route::patch('/lessons/{lesson}', [LessonController::class, 'update']);
+    Route::patch('/lessons/{lesson}/completion', [LessonController::class, 'updateCompletion']);
     Route::delete('/lessons/{lesson}', [LessonController::class, 'destroy']);
     Route::post('/lessons/{lesson}/reorder', [LessonController::class, 'reorder']);
 });
