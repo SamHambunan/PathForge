@@ -6,14 +6,53 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
 import { BrandMark } from "@/components/brand-mark";
 
-const WORKSPACE_NAV = [
-  { href: "/dashboard", label: "Dashboard" },
-] as const;
+const WORKSPACE_NAV = [{ href: "/dashboard", label: "Dashboard" }] as const;
+
+function NavLinks({
+  pathname,
+  variant,
+  onNavigate,
+}: {
+  pathname: string;
+  variant: "bar" | "mobile" | "rail";
+  onNavigate?: () => void;
+}) {
+  return (
+    <>
+      {WORKSPACE_NAV.map((item) => {
+        const isActive = pathname === item.href;
+        const className =
+          variant === "rail"
+            ? `block rounded-[5px] border px-3 py-2 text-[13px] transition-colors duration-150 ${
+                isActive
+                  ? "border-surface-6 bg-surface-white font-semibold text-surface-6"
+                  : "border-transparent font-medium text-surface-5 hover:border-surface-2 hover:bg-surface-white hover:text-surface-6"
+              }`
+            : `rounded-[5px] px-3 ${variant === "mobile" ? "py-2 text-sm" : "py-1.5 text-[13px]"} transition-colors duration-150 ${
+                isActive
+                  ? "bg-surface-1 font-semibold text-surface-6"
+                  : "font-medium text-surface-5 hover:bg-surface-0 hover:text-surface-6"
+              }`;
+
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={onNavigate}
+            className={className}
+          >
+            {item.label}
+          </Link>
+        );
+      })}
+    </>
+  );
+}
 
 export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { learner, status, logout } = useAuth();
+  const { learner, status, logout, retryBootstrap } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -39,6 +78,44 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
     setMobileMenuOpen(false);
     await logout();
     setSigningOut(false);
+  }
+
+  if (status === "error") {
+    return (
+      <div className="min-h-screen flex flex-col bg-surface-0 text-surface-6">
+        <header className="h-14 border-b border-surface-2 bg-surface-white px-4 sm:px-6 flex items-center">
+          <BrandMark href="/" />
+        </header>
+        <main className="flex flex-1 items-center justify-center px-4 py-10">
+          <div className="w-full max-w-md rounded-[6px] border border-surface-2 bg-surface-white p-6">
+            <h1 className="text-lg font-semibold tracking-[-0.02em] text-surface-6">
+              Unable to verify your session
+            </h1>
+            <p className="mt-2 text-sm leading-6 text-surface-5">
+              The Pathforge API could not be reached right now. Your saved session is
+              still intact—retry once the service responds.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                onClick={retryBootstrap}
+                className="inline-flex h-9 cursor-pointer items-center rounded-[5px] bg-surface-6 px-4 text-[13px] font-medium text-surface-white transition-colors duration-150 hover:bg-[#27272a]"
+              >
+                Retry
+              </button>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                disabled={signingOut}
+                className="inline-flex h-9 cursor-pointer items-center rounded-[5px] border border-surface-3 bg-surface-white px-4 text-[13px] font-medium text-surface-6 transition-colors duration-150 hover:bg-surface-1 disabled:opacity-60"
+              >
+                {signingOut ? "Signing out…" : "Log in again"}
+              </button>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
   }
 
   if (status === "loading" || status === "unauthenticated" || !learner) {
@@ -68,23 +145,11 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
         <div className="flex h-full items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-6">
             <BrandMark href="/dashboard" />
-            <nav aria-label="Primary" className="hidden md:flex items-center gap-1">
-              {WORKSPACE_NAV.map((item) => {
-                const isActive = pathname === item.href;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`rounded-[5px] px-3 py-1.5 text-[13px] transition-colors duration-150 ${
-                      isActive
-                        ? "bg-surface-1 font-semibold text-surface-6"
-                        : "font-medium text-surface-5 hover:bg-surface-0 hover:text-surface-6"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
+            <nav
+              aria-label="Primary"
+              className="hidden md:flex lg:hidden items-center gap-1"
+            >
+              <NavLinks pathname={pathname} variant="bar" />
             </nav>
           </div>
 
@@ -140,23 +205,11 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
             className="border-b border-surface-2 bg-surface-white px-4 py-3 md:hidden"
           >
             <nav aria-label="Mobile Primary" className="flex flex-col gap-1">
-              {WORKSPACE_NAV.map((item) => {
-                const isActive = pathname === item.href;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`rounded-[5px] px-3 py-2 text-sm transition-colors duration-150 ${
-                      isActive
-                        ? "bg-surface-1 font-semibold text-surface-6"
-                        : "font-medium text-surface-5 hover:bg-surface-0 hover:text-surface-6"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
+              <NavLinks
+                pathname={pathname}
+                variant="mobile"
+                onNavigate={() => setMobileMenuOpen(false)}
+              />
             </nav>
             <div className="mt-3 flex items-center justify-between border-t border-surface-2 pt-3">
               <div className="min-w-0">
@@ -187,22 +240,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
               Workspace
             </p>
             <nav aria-label="Workspace Sidebar" className="mt-2 space-y-1">
-              {WORKSPACE_NAV.map((item) => {
-                const isActive = pathname === item.href;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`block rounded-[5px] border px-3 py-2 text-[13px] transition-colors duration-150 ${
-                      isActive
-                        ? "border-surface-6 bg-surface-white font-semibold text-surface-6"
-                        : "border-transparent font-medium text-surface-5 hover:border-surface-2 hover:bg-surface-white hover:text-surface-6"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
+              <NavLinks pathname={pathname} variant="rail" />
             </nav>
           </div>
 

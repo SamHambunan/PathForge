@@ -26,6 +26,8 @@
   --color-surface-white: var(--surface-white);
   --color-pass: var(--status-pass);
   --color-weak: var(--status-weak);
+  --color-weak-border: var(--status-weak-border);
+  --color-weak-bg: var(--status-weak-bg);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -54,10 +56,6 @@ select {
 :focus-visible {
   outline: 2px solid var(--surface-6);
   outline-offset: 2px;
-}
-
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
 }
 
 ::-webkit-scrollbar {

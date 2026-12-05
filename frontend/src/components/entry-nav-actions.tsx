@@ -31,7 +31,7 @@ export function EntryNavActions() {
         href="/register"
         className="inline-flex h-9 items-center rounded-[5px] bg-surface-6 px-3.5 text-[13px] font-medium text-surface-white transition-colors duration-150 hover:bg-[#27272a]"
       >
-        Create account
+        Register
       </Link>
     </div>
   );

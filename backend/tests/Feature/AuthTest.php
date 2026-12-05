@@ -170,4 +170,28 @@ class AuthTest extends TestCase
         $this->assertNotSame($blockedOrigin, $allowOriginHeader);
         $this->assertNotSame('*', $allowOriginHeader);
     }
+
+    public function test_cors_normalizes_trailing_slash_in_frontend_url(): void
+    {
+        $original = getenv('FRONTEND_URL');
+        putenv('FRONTEND_URL=https://pathforge.vercel.app/, http://localhost:3000/');
+        $_ENV['FRONTEND_URL'] = 'https://pathforge.vercel.app/, http://localhost:3000/';
+
+        try {
+            $cors = require base_path('config/cors.php');
+        } finally {
+            if ($original === false) {
+                putenv('FRONTEND_URL');
+                unset($_ENV['FRONTEND_URL']);
+            } else {
+                putenv('FRONTEND_URL='.$original);
+                $_ENV['FRONTEND_URL'] = $original;
+            }
+        }
+
+        $this->assertSame(
+            ['https://pathforge.vercel.app', 'http://localhost:3000'],
+            $cors['allowed_origins'],
+        );
+    }
 }

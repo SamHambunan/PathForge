@@ -58,7 +58,7 @@ export default function DashboardPage() {
             id="workspace-surfaces-heading"
             className="text-sm font-semibold tracking-[-0.01em] text-surface-6"
           >
-            Workspace Modules
+            Workspace Overview
           </h2>
           <span className="font-mono text-[11px] text-surface-5">
             Base Shell Ready

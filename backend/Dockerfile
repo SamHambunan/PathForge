@@ -26,4 +26,4 @@ RUN composer dump-autoload --optimize --no-dev \
 
 EXPOSE 10000
 
-CMD ["sh", "-c", "PORT=${PORT:-10000}; echo \"Listen ${PORT}\" > /etc/apache2/ports.conf; sed -ri \"s/<VirtualHost \\*:[0-9]+>/<VirtualHost *:${PORT}>/\" /etc/apache2/sites-available/000-default.conf; php artisan config:cache && php artisan route:cache && if [ \"${RUN_MIGRATIONS:-false}\" = \"true\" ]; then php artisan migrate --force; fi && exec apache2-foreground"]
+CMD ["sh", "-c", "PORT=${PORT:-10000}; echo \"Listen ${PORT}\" > /etc/apache2/ports.conf; sed -ri \"s/<VirtualHost \\*:[0-9]+>/<VirtualHost *:${PORT}>/\" /etc/apache2/sites-available/000-default.conf; su -s /bin/sh www-data -c 'php artisan config:cache && php artisan route:cache && if [ \"${RUN_MIGRATIONS:-false}\" = \"true\" ]; then php artisan migrate --force; fi' && exec apache2-foreground"]
