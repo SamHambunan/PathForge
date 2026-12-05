@@ -36,4 +36,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(Roadmap::class);
     }
+
+    public function quickCheckAttempts(): HasMany
+    {
+        return $this->hasMany(QuickCheckAttempt::class);
+    }
 }

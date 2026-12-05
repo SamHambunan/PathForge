@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\LessonController;
 use App\Http\Controllers\Api\ModuleController;
+use App\Http\Controllers\Api\QuickCheckController;
 use App\Http\Controllers\Api\RoadmapController;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +33,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/lessons/{lesson}', [LessonController::class, 'show']);
     Route::patch('/lessons/{lesson}', [LessonController::class, 'update']);
     Route::patch('/lessons/{lesson}/completion', [LessonController::class, 'updateCompletion']);
+    Route::post('/lessons/{lesson}/quick-check', [QuickCheckController::class, 'store']);
     Route::delete('/lessons/{lesson}', [LessonController::class, 'destroy']);
     Route::post('/lessons/{lesson}/reorder', [LessonController::class, 'reorder']);
 });

@@ -30,6 +30,12 @@ class LessonResource extends JsonResource
                 ],
             ),
             'content' => $this->redactedContent(),
+            'latest_quick_check_attempt' => $this->whenLoaded(
+                'latestQuickCheckAttempt',
+                fn (): ?QuickCheckAttemptResource => $this->latestQuickCheckAttempt
+                    ? new QuickCheckAttemptResource($this->latestQuickCheckAttempt)
+                    : null,
+            ),
         ];
     }
 
@@ -45,7 +51,6 @@ class LessonResource extends JsonResource
         }
 
         $content = $this->content_json;
-        $quickCheck = $content['quick_check'] ?? [];
 
         $content['quick_check'] = array_values(array_map(
             static fn (array $item): array => [
@@ -53,7 +58,7 @@ class LessonResource extends JsonResource
                 'question' => $item['question'],
                 'options' => $item['options'],
             ],
-            is_array($quickCheck) ? $quickCheck : [],
+            $this->quickCheckQuestions(),
         ));
 
         return $content;
