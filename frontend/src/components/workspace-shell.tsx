@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
 import { BrandMark } from "@/components/brand-mark";
+import { useRoadmapWorkspace } from "@/components/roadmap-workspace-provider";
 
 const WORKSPACE_NAV = [{ href: "/dashboard", label: "Dashboard" }] as const;
 
@@ -46,6 +47,127 @@ function NavLinks({
         );
       })}
     </>
+  );
+}
+
+function RoadmapSwitcher({
+  onSelect,
+}: {
+  onSelect?: () => void;
+}) {
+  const {
+    roadmaps,
+    selectedRoadmapId,
+    isComposing,
+    listStatus,
+    listError,
+    selectRoadmap,
+    openComposer,
+    retryLoadRoadmaps,
+  } = useRoadmapWorkspace();
+
+  return (
+    <div className="mt-6">
+      <div className="flex items-center justify-between px-2">
+        <p className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-surface-5">
+          Roadmaps
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            openComposer();
+            onSelect?.();
+          }}
+          aria-label="New Roadmap"
+          className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-[4px] border border-surface-3 bg-surface-white px-2 text-[11px] font-medium text-surface-6 transition-colors duration-150 hover:bg-surface-1"
+        >
+          <svg
+            width="10"
+            height="10"
+            viewBox="0 0 12 12"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M6 2V10M2 6H10"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+          </svg>
+          New
+        </button>
+      </div>
+
+      <div className="mt-2">
+        {listStatus === "loading" && (
+          <div className="space-y-1.5 px-1" aria-busy="true">
+            <div className="h-12 w-full animate-pulse rounded-[5px] bg-surface-1" />
+            <div className="h-12 w-full animate-pulse rounded-[5px] bg-surface-1" />
+          </div>
+        )}
+
+        {listStatus === "error" && (
+          <div className="rounded-[5px] border border-weak-border bg-weak-bg p-2.5 text-xs text-weak">
+            <p className="leading-4">{listError ?? "Failed to load Roadmaps."}</p>
+            <button
+              type="button"
+              onClick={retryLoadRoadmaps}
+              className="mt-2 cursor-pointer font-medium underline underline-offset-4"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {listStatus === "ready" && roadmaps.length === 0 && (
+          <p className="px-2 py-2 text-xs text-surface-5">No Roadmaps yet.</p>
+        )}
+
+        {listStatus === "ready" && roadmaps.length > 0 && (
+          <ul
+            role="list"
+            aria-label="Saved Roadmaps"
+            className="max-h-[46vh] space-y-1 overflow-y-auto pr-0.5"
+          >
+            {roadmaps.map((item) => {
+              const isActive = !isComposing && selectedRoadmapId === item.id;
+              return (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    aria-current={isActive ? "true" : undefined}
+                    onClick={() => {
+                      selectRoadmap(item.id);
+                      onSelect?.();
+                    }}
+                    className={`w-full cursor-pointer rounded-[5px] border px-2.5 py-2 text-left transition-colors duration-150 ${
+                      isActive
+                        ? "border-surface-6 bg-surface-white text-surface-6"
+                        : "border-transparent text-surface-5 hover:border-surface-2 hover:bg-surface-white hover:text-surface-6"
+                    }`}
+                  >
+                    <span
+                      className={`block truncate text-[13px] ${
+                        isActive ? "font-semibold text-surface-6" : "font-medium"
+                      }`}
+                    >
+                      {item.title}
+                    </span>
+                    <span className="mt-1 flex items-center justify-between gap-2 text-[11px] text-surface-5">
+                      <span className="truncate">{item.track_label}</span>
+                      <span className="shrink-0 font-mono tabular-nums">
+                        {item.completed_lessons_count}/{item.lessons_count}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -211,6 +333,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
                 onNavigate={() => setMobileMenuOpen(false)}
               />
             </nav>
+            <RoadmapSwitcher onSelect={() => setMobileMenuOpen(false)} />
             <div className="mt-3 flex items-center justify-between border-t border-surface-2 pt-3">
               <div className="min-w-0">
                 <p className="truncate text-[13px] font-medium text-surface-6">
@@ -242,6 +365,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
             <nav aria-label="Workspace Sidebar" className="mt-2 space-y-1">
               <NavLinks pathname={pathname} variant="rail" />
             </nav>
+            <RoadmapSwitcher />
           </div>
 
           <div className="rounded-[6px] border border-surface-2 bg-surface-white p-3">

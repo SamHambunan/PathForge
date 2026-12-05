@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\LessonController;
+use App\Http\Controllers\Api\ModuleController;
 use App\Http\Controllers\Api\RoadmapController;
 use Illuminate\Support\Facades\Route;
 
@@ -18,4 +20,16 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/roadmaps', [RoadmapController::class, 'index']);
     Route::post('/roadmaps/generate', [RoadmapController::class, 'generate']);
     Route::get('/roadmaps/{roadmap}', [RoadmapController::class, 'show']);
+    Route::patch('/roadmaps/{roadmap}', [RoadmapController::class, 'update']);
+    Route::delete('/roadmaps/{roadmap}', [RoadmapController::class, 'destroy']);
+
+    Route::post('/roadmaps/{roadmap}/modules', [ModuleController::class, 'store']);
+    Route::patch('/modules/{module}', [ModuleController::class, 'update']);
+    Route::delete('/modules/{module}', [ModuleController::class, 'destroy']);
+    Route::post('/modules/{module}/reorder', [ModuleController::class, 'reorder']);
+
+    Route::post('/modules/{module}/lessons', [LessonController::class, 'store']);
+    Route::patch('/lessons/{lesson}', [LessonController::class, 'update']);
+    Route::delete('/lessons/{lesson}', [LessonController::class, 'destroy']);
+    Route::post('/lessons/{lesson}/reorder', [LessonController::class, 'reorder']);
 });
