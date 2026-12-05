@@ -2,7 +2,9 @@
 
 namespace Tests\Unit;
 
+use App\Enums\PlaygroundLanguage;
 use App\Enums\Track;
+use App\Services\Gemini\CodeReviewInput;
 use App\Services\Gemini\GeminiException;
 use App\Services\Gemini\HttpGeminiClient;
 use Illuminate\Http\Client\ConnectionException;
@@ -256,6 +258,113 @@ class HttpGeminiClientTest extends TestCase
         }
 
         Http::assertSentCount(2);
+    }
+
+    public function test_review_code_sends_schema_request_and_parses_valid_json(): void
+    {
+        $expectedPayload = $this->validCodeReviewArray();
+
+        Http::fake([
+            'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent' => Http::response([
+                'candidates' => [
+                    [
+                        'content' => [
+                            'parts' => [
+                                ['text' => json_encode($expectedPayload, JSON_THROW_ON_ERROR)],
+                            ],
+                        ],
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $client = new HttpGeminiClient(apiKey: 'test-gemini-key');
+        $result = $client->reviewCode(new CodeReviewInput(
+            language: PlaygroundLanguage::Python,
+            code: "def add(a, b):\n    return a + b\nprint(add(2, 3))",
+            executionOutput: "5\n",
+            executionError: null,
+            lessonTitle: 'Pure Functions',
+            exercisePrompt: 'Write an add helper.',
+        ));
+
+        $parsed = $result->toArray();
+        $this->assertSame(92, $parsed['overall_score']);
+        $this->assertSame([], $parsed['bugs']);
+        $this->assertCount(2, $parsed['next_steps']);
+
+        Http::assertSentCount(1);
+        Http::assertSent(function (Request $request): bool {
+            $body = $request->data();
+
+            return $request->method() === 'POST'
+                && $request->url() === 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent'
+                && $request->hasHeader('x-goog-api-key', 'test-gemini-key')
+                && ($body['generationConfig']['responseMimeType'] ?? null) === 'application/json'
+                && ($body['generationConfig']['responseSchema']['required'] ?? null) === [
+                    'overall_score',
+                    'summary',
+                    'correctness',
+                    'readability',
+                    'maintainability',
+                    'bugs',
+                    'next_steps',
+                ];
+        });
+    }
+
+    public function test_review_code_retries_once_on_invalid_schema_and_throws_502(): void
+    {
+        $invalidPayload = $this->validCodeReviewArray();
+        $invalidPayload['overall_score'] = 140;
+
+        Http::fake([
+            '*' => Http::sequence()
+                ->push(['candidates' => [['content' => ['parts' => [['text' => json_encode($invalidPayload, JSON_THROW_ON_ERROR)]]]]]], 200)
+                ->push(['candidates' => [['content' => ['parts' => [['text' => json_encode($invalidPayload, JSON_THROW_ON_ERROR)]]]]]], 200),
+        ]);
+
+        $client = new HttpGeminiClient(apiKey: 'test-gemini-key');
+
+        try {
+            $client->reviewCode(new CodeReviewInput(
+                language: PlaygroundLanguage::JavaScript,
+                code: 'console.log(1);',
+            ));
+            $this->fail('Expected GeminiException to be thrown.');
+        } catch (GeminiException $exception) {
+            $this->assertSame(502, $exception->statusCode);
+        }
+
+        Http::assertSentCount(2);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validCodeReviewArray(): array
+    {
+        return [
+            'overall_score' => 92,
+            'summary' => 'Clean, deterministic implementation with clear control flow.',
+            'correctness' => [
+                'score' => 95,
+                'feedback' => 'Matches the expected behavior and prints the computed sum.',
+            ],
+            'readability' => [
+                'score' => 90,
+                'feedback' => 'Concise naming and straightforward structure.',
+            ],
+            'maintainability' => [
+                'score' => 91,
+                'feedback' => 'Small pure function that is easy to test and reuse.',
+            ],
+            'bugs' => [],
+            'next_steps' => [
+                'Add type hints for parameters and return values.',
+                'Test edge cases such as negative numbers and floats.',
+            ],
+        ];
     }
 
     /**
