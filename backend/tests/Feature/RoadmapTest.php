@@ -7,6 +7,7 @@ use App\Models\Lesson;
 use App\Models\Module;
 use App\Models\Roadmap;
 use App\Models\User;
+use App\Services\Gemini\FakeGeminiClient;
 use App\Services\Gemini\GeminiClient;
 use App\Services\Gemini\GeminiException;
 use App\Services\Gemini\RoadmapDraft;
@@ -231,7 +232,7 @@ class RoadmapTest extends TestCase
         $learner = User::factory()->create();
         Sanctum::actingAs($learner);
 
-        $this->app->instance(GeminiClient::class, new class implements GeminiClient {
+        $this->app->instance(GeminiClient::class, new class extends FakeGeminiClient {
             public function generateRoadmap(string $goalPrompt, ?Track $preferredTrack = null): RoadmapDraft
             {
                 return RoadmapDraft::fromArray([
@@ -252,7 +253,7 @@ class RoadmapTest extends TestCase
         $this->assertDatabaseCount('modules', 0);
         $this->assertDatabaseCount('lessons', 0);
 
-        $this->app->instance(GeminiClient::class, new class implements GeminiClient {
+        $this->app->instance(GeminiClient::class, new class extends FakeGeminiClient {
             public function generateRoadmap(string $goalPrompt, ?Track $preferredTrack = null): RoadmapDraft
             {
                 throw GeminiException::unavailable('Upstream Gemini service unavailable.');

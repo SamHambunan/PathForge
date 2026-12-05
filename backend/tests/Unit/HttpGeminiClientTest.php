@@ -167,6 +167,173 @@ class HttpGeminiClientTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_generate_lesson_sends_schema_request_and_parses_valid_json(): void
+    {
+        $expectedPayload = $this->validLessonArray();
+
+        Http::fake([
+            'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent' => Http::response([
+                'candidates' => [
+                    [
+                        'content' => [
+                            'parts' => [
+                                ['text' => json_encode($expectedPayload, JSON_THROW_ON_ERROR)],
+                            ],
+                        ],
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $client = new HttpGeminiClient(apiKey: 'test-gemini-key');
+        $result = $client->generateLesson(
+            roadmapTitle: 'Practical Backend Roadmap',
+            track: Track::Backend,
+            moduleTitle: 'Core Contracts',
+            lessonTitle: 'Idempotent Request Handling',
+            lessonSummary: 'Handle retries safely without duplicate side effects.',
+            estimatedMinutes: 10,
+        );
+
+        $parsed = $result->toArray();
+        $this->assertSame($expectedPayload['objectives'], $parsed['objectives']);
+        $this->assertSame($expectedPayload['mermaid_diagram'], $parsed['mermaid_diagram']);
+        $this->assertCount(3, $parsed['quick_check']);
+
+        Http::assertSentCount(1);
+        Http::assertSent(function (Request $request): bool {
+            $body = $request->data();
+
+            return $request->method() === 'POST'
+                && $request->url() === 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent'
+                && $request->hasHeader('x-goog-api-key', 'test-gemini-key')
+                && ($body['generationConfig']['responseMimeType'] ?? null) === 'application/json'
+                && ($body['generationConfig']['responseSchema']['required'] ?? null) === [
+                    'objectives',
+                    'explanation_markdown',
+                    'mermaid_diagram',
+                    'annotated_code',
+                    'common_pitfalls',
+                    'playground_exercise',
+                    'quick_check',
+                ];
+        });
+    }
+
+    public function test_generate_lesson_retries_once_on_invalid_schema_and_throws_502(): void
+    {
+        $invalidPayload = $this->validLessonArray();
+        $invalidPayload['quick_check'] = [
+            [
+                'id' => 'q1',
+                'question' => 'Invalid index question?',
+                'options' => ['A', 'B', 'C', 'D'],
+                'correct_index' => 5,
+                'explanation' => 'Out of bounds.',
+            ],
+        ];
+
+        Http::fake([
+            '*' => Http::sequence()
+                ->push(['candidates' => [['content' => ['parts' => [['text' => json_encode($invalidPayload, JSON_THROW_ON_ERROR)]]]]]], 200)
+                ->push(['candidates' => [['content' => ['parts' => [['text' => json_encode($invalidPayload, JSON_THROW_ON_ERROR)]]]]]], 200),
+        ]);
+
+        $client = new HttpGeminiClient(apiKey: 'test-gemini-key');
+
+        try {
+            $client->generateLesson(
+                roadmapTitle: 'Practical Backend Roadmap',
+                track: Track::Backend,
+                moduleTitle: 'Core Contracts',
+                lessonTitle: 'Idempotent Request Handling',
+                lessonSummary: 'Handle retries safely without duplicate side effects.',
+                estimatedMinutes: 10,
+            );
+            $this->fail('Expected GeminiException to be thrown.');
+        } catch (GeminiException $exception) {
+            $this->assertSame(502, $exception->statusCode);
+        }
+
+        Http::assertSentCount(2);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validLessonArray(): array
+    {
+        return [
+            'objectives' => [
+                'Distinguish idempotent writes from non-idempotent mutations',
+                'Guard duplicate retries with transactional key checks',
+            ],
+            'explanation_markdown' => "## Core Idea\n\nIdempotency ensures repeated requests produce the same persisted state without duplicate side effects.",
+            'mermaid_diagram' => "flowchart TD\n    A[Client Request] --> B{Key Seen?}\n    B -->|Yes| C[Return Cached Result]\n    B -->|No| D[Execute & Store]",
+            'annotated_code' => [
+                'language' => 'javascript',
+                'code' => "function handle(key, seen) {\n  if (seen.has(key)) return seen.get(key);\n  const res = { ok: true };\n  seen.set(key, res);\n  return res;\n}",
+                'annotations' => [
+                    ['line' => '2', 'note' => 'Return the recorded outcome if this key already completed.'],
+                    ['line' => '4', 'note' => 'Record the outcome atomically with the side effect.'],
+                ],
+            ],
+            'common_pitfalls' => [
+                [
+                    'title' => 'Checking without locking',
+                    'explanation' => 'Concurrent retries can pass a read check before either write commits.',
+                ],
+                [
+                    'title' => 'Ignoring payload mismatches',
+                    'explanation' => 'Reusing an idempotency key with different parameters should fail loudly.',
+                ],
+            ],
+            'playground_exercise' => [
+                'prompt' => 'Implement an in-memory idempotent handler that caches results per key.',
+                'language' => 'javascript',
+                'starter_code' => "function runOnce(key, fn) {\n  // TODO\n}\n",
+            ],
+            'quick_check' => [
+                [
+                    'id' => 'q1',
+                    'question' => 'Why do idempotency checks require atomic persistence?',
+                    'options' => [
+                        'To compress JSON payloads',
+                        'To prevent concurrent retries from double-executing',
+                        'To bypass authentication middleware',
+                        'To avoid using primary keys',
+                    ],
+                    'correct_index' => 1,
+                    'explanation' => 'Atomic persistence closes the race window between check and write.',
+                ],
+                [
+                    'id' => 'q2',
+                    'question' => 'What should happen when a client retries with the same key and result?',
+                    'options' => [
+                        'Return the original recorded outcome',
+                        'Create a second duplicate record',
+                        'Delete the previous record first',
+                        'Return 500 Internal Server Error',
+                    ],
+                    'correct_index' => 0,
+                    'explanation' => 'Replaying the stored outcome preserves at-most-once side effects.',
+                ],
+                [
+                    'id' => 'q3',
+                    'question' => 'When is an idempotency key mismatch detected?',
+                    'options' => [
+                        'When two different Learners log in',
+                        'When the same key is reused with different input parameters',
+                        'When the HTTP status is 200',
+                        'When the response has headers',
+                    ],
+                    'correct_index' => 1,
+                    'explanation' => 'Keys bind to one logical operation; mismatched payloads indicate a client bug.',
+                ],
+            ],
+        ];
+    }
+
     /**
      * @return array<string, mixed>
      */
