@@ -18,6 +18,29 @@ export interface LessonStub {
   is_completed: boolean;
   completed_at: string | null;
   generated_at: string | null;
+  is_weak_topic: boolean;
+  latest_score_percent: number | null;
+}
+
+export interface QuickCheckQuestionResult {
+  id: string;
+  selected_index: number;
+  correct_index: number;
+  is_correct: boolean;
+  explanation: string;
+}
+
+export interface QuickCheckAttempt {
+  id: number;
+  lesson_id: number;
+  score_percent: number;
+  correct_count: number;
+  total_questions: number;
+  passed: boolean;
+  is_weak_topic: boolean;
+  answers: Record<string, number>;
+  results: QuickCheckQuestionResult[];
+  created_at: string | null;
 }
 
 export interface LessonCodeAnnotation {
@@ -60,6 +83,7 @@ export interface LessonContent {
 
 export interface LessonDetail extends LessonStub {
   content: LessonContent | null;
+  latest_quick_check_attempt?: QuickCheckAttempt | null;
   module?: {
     id: number;
     title: string;
@@ -74,6 +98,11 @@ export interface LessonDetail extends LessonStub {
 }
 
 export interface LessonResponse {
+  lesson: LessonDetail;
+}
+
+export interface QuickCheckSubmitResponse {
+  attempt: QuickCheckAttempt;
   lesson: LessonDetail;
 }
 
@@ -397,5 +426,15 @@ export function updateLessonCompletion(
   return apiFetch<LessonResponse>(`/api/lessons/${lessonId}/completion`, {
     method: "PATCH",
     body: JSON.stringify({ is_completed: isCompleted }),
+  });
+}
+
+export function submitQuickCheck(
+  lessonId: number,
+  answers: Record<string, number>,
+): Promise<QuickCheckSubmitResponse> {
+  return apiFetch<QuickCheckSubmitResponse>(`/api/lessons/${lessonId}/quick-check`, {
+    method: "POST",
+    body: JSON.stringify({ answers }),
   });
 }

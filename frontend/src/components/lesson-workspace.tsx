@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { LessonMarkdown } from "@/components/lesson-markdown";
+import { LessonQuickCheck } from "@/components/lesson-quick-check";
 import { MermaidDiagram } from "@/components/mermaid-diagram";
 import {
   ApiError,
@@ -323,6 +324,16 @@ export function LessonWorkspace({ lessonId }: { lessonId: number }) {
               Marked complete
             </span>
           )}
+          {lesson.is_weak_topic && (
+            <span className="inline-flex items-center gap-1 rounded-[4px] border border-weak-topic/45 bg-surface-white px-2 py-0.5 font-medium text-weak-topic">
+              WeakTopic
+              {lesson.latest_score_percent !== null && (
+                <span className="font-mono tabular-nums">
+                  · {lesson.latest_score_percent}%
+                </span>
+              )}
+            </span>
+          )}
         </div>
 
         {completionError && (
@@ -489,6 +500,15 @@ export function LessonWorkspace({ lessonId }: { lessonId: number }) {
           ))}
         </ul>
       </section>
+
+      <LessonQuickCheck
+        key={lesson.id}
+        lessonId={lesson.id}
+        questions={content.quick_check}
+        initialAttempt={lesson.latest_quick_check_attempt ?? null}
+        isLessonCompleted={lesson.is_completed}
+        onAttemptGraded={setLesson}
+      />
 
       <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-surface-2 pt-6">
         <Link
