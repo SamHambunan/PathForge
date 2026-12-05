@@ -1,0 +1,228 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useAuth } from "@/components/auth-provider";
+import { BrandMark } from "@/components/brand-mark";
+
+const WORKSPACE_NAV = [
+  { href: "/dashboard", label: "Dashboard" },
+] as const;
+
+export function WorkspaceShell({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { learner, status, logout } = useAuth();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      router.replace("/login");
+    }
+  }, [status, router]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileMenuOpen]);
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    setMobileMenuOpen(false);
+    await logout();
+    setSigningOut(false);
+  }
+
+  if (status === "loading" || status === "unauthenticated" || !learner) {
+    return (
+      <div className="min-h-screen flex flex-col bg-surface-0">
+        <header className="h-14 border-b border-surface-2 bg-surface-white px-4 sm:px-6 flex items-center justify-between">
+          <div className="h-5 w-24 animate-pulse rounded bg-surface-2" />
+          <div className="h-8 w-20 animate-pulse rounded bg-surface-1" />
+        </header>
+        <div className="flex-1 grid lg:grid-cols-[248px_1fr]">
+          <aside className="hidden lg:block border-r border-surface-2 bg-surface-0 p-4 space-y-3">
+            <div className="h-4 w-20 animate-pulse rounded bg-surface-2" />
+            <div className="h-9 w-full animate-pulse rounded bg-surface-1" />
+          </aside>
+          <main className="bg-surface-white p-6 sm:p-8 space-y-4">
+            <div className="h-7 w-56 animate-pulse rounded bg-surface-2" />
+            <div className="h-24 w-full max-w-2xl animate-pulse rounded bg-surface-1" />
+          </main>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col bg-surface-0 text-surface-6">
+      <header className="sticky top-0 z-20 h-14 border-b border-surface-2 bg-surface-white">
+        <div className="flex h-full items-center justify-between px-4 sm:px-6">
+          <div className="flex items-center gap-6">
+            <BrandMark href="/dashboard" />
+            <nav aria-label="Primary" className="hidden md:flex items-center gap-1">
+              {WORKSPACE_NAV.map((item) => {
+                const isActive = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`rounded-[5px] px-3 py-1.5 text-[13px] transition-colors duration-150 ${
+                      isActive
+                        ? "bg-surface-1 font-semibold text-surface-6"
+                        : "font-medium text-surface-5 hover:bg-surface-0 hover:text-surface-6"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+
+          <div className="hidden md:flex items-center gap-3">
+            <span className="text-[13px] text-surface-5">{learner.name}</span>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={signingOut}
+              className="inline-flex h-8 cursor-pointer items-center rounded-[5px] border border-surface-3 bg-surface-white px-3 text-[13px] font-medium text-surface-6 transition-colors duration-150 hover:bg-surface-1 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {signingOut ? "Signing out…" : "Sign out"}
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-workspace-nav"
+            aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-[5px] border border-surface-3 bg-surface-white text-surface-6 transition-colors duration-150 hover:bg-surface-1 md:hidden"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="none"
+              aria-hidden="true"
+            >
+              {mobileMenuOpen ? (
+                <path
+                  d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                />
+              ) : (
+                <path
+                  d="M2.5 4.5H13.5M2.5 8H13.5M2.5 11.5H13.5"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                />
+              )}
+            </svg>
+          </button>
+        </div>
+
+        {mobileMenuOpen && (
+          <div
+            id="mobile-workspace-nav"
+            className="border-b border-surface-2 bg-surface-white px-4 py-3 md:hidden"
+          >
+            <nav aria-label="Mobile Primary" className="flex flex-col gap-1">
+              {WORKSPACE_NAV.map((item) => {
+                const isActive = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`rounded-[5px] px-3 py-2 text-sm transition-colors duration-150 ${
+                      isActive
+                        ? "bg-surface-1 font-semibold text-surface-6"
+                        : "font-medium text-surface-5 hover:bg-surface-0 hover:text-surface-6"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+            <div className="mt-3 flex items-center justify-between border-t border-surface-2 pt-3">
+              <div className="min-w-0">
+                <p className="truncate text-[13px] font-medium text-surface-6">
+                  {learner.name}
+                </p>
+                <p className="truncate font-mono text-[11px] text-surface-5">
+                  {learner.email}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                disabled={signingOut}
+                className="ml-3 shrink-0 cursor-pointer rounded-[5px] border border-surface-3 bg-surface-white px-3 py-1.5 text-[13px] font-medium text-surface-6 transition-colors duration-150 hover:bg-surface-1 disabled:opacity-60"
+              >
+                {signingOut ? "Signing out…" : "Sign out"}
+              </button>
+            </div>
+          </div>
+        )}
+      </header>
+
+      <div className="flex-1 grid lg:grid-cols-[248px_1fr]">
+        <aside className="hidden lg:flex flex-col justify-between border-r border-surface-2 bg-surface-0 px-4 py-5">
+          <div>
+            <p className="px-2 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-surface-5">
+              Workspace
+            </p>
+            <nav aria-label="Workspace Sidebar" className="mt-2 space-y-1">
+              {WORKSPACE_NAV.map((item) => {
+                const isActive = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`block rounded-[5px] border px-3 py-2 text-[13px] transition-colors duration-150 ${
+                      isActive
+                        ? "border-surface-6 bg-surface-white font-semibold text-surface-6"
+                        : "border-transparent font-medium text-surface-5 hover:border-surface-2 hover:bg-surface-white hover:text-surface-6"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+
+          <div className="rounded-[6px] border border-surface-2 bg-surface-white p-3">
+            <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-surface-5">
+              Learner
+            </p>
+            <p className="mt-1 truncate text-[13px] font-medium text-surface-6">
+              {learner.name}
+            </p>
+            <p className="truncate font-mono text-[11px] text-surface-5">
+              {learner.email}
+            </p>
+          </div>
+        </aside>
+
+        <main className="bg-surface-white px-4 py-6 sm:px-8 sm:py-8">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
