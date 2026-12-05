@@ -1,8 +1,58 @@
+import type { TrackValue } from "@/lib/tracks";
+
 export interface Learner {
   id: number;
   name: string;
   email: string;
   created_at: string;
+}
+
+export interface LessonStub {
+  id: number;
+  module_id: number;
+  title: string;
+  summary: string;
+  order_index: number;
+  estimated_minutes: number | null;
+  is_hydrated: boolean;
+  is_completed: boolean;
+  completed_at: string | null;
+  generated_at: string | null;
+}
+
+export interface RoadmapModule {
+  id: number;
+  roadmap_id: number;
+  title: string;
+  description: string;
+  order_index: number;
+  lessons: LessonStub[];
+}
+
+export interface RoadmapSummary {
+  id: number;
+  title: string;
+  goal_prompt: string;
+  track: TrackValue;
+  track_label: string;
+  summary: string;
+  modules_count: number;
+  lessons_count: number;
+  completed_lessons_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RoadmapDetail extends RoadmapSummary {
+  modules: RoadmapModule[];
+}
+
+export interface RoadmapsListResponse {
+  roadmaps: RoadmapSummary[];
+}
+
+export interface RoadmapResponse {
+  roadmap: RoadmapDetail;
 }
 
 export interface AuthResponse {
@@ -137,5 +187,32 @@ export function fetchCurrentLearner(signal?: AbortSignal): Promise<MeResponse> {
 export function logoutLearner(): Promise<{ message: string }> {
   return apiFetch<{ message: string }>("/api/auth/logout", {
     method: "POST",
+  });
+}
+
+export function fetchRoadmaps(signal?: AbortSignal): Promise<RoadmapsListResponse> {
+  return apiFetch<RoadmapsListResponse>("/api/roadmaps", {
+    method: "GET",
+    signal,
+  });
+}
+
+export function fetchRoadmap(
+  roadmapId: number,
+  signal?: AbortSignal,
+): Promise<RoadmapResponse> {
+  return apiFetch<RoadmapResponse>(`/api/roadmaps/${roadmapId}`, {
+    method: "GET",
+    signal,
+  });
+}
+
+export function generateRoadmap(input: {
+  goal_prompt: string;
+  track: TrackValue | null;
+}): Promise<RoadmapResponse> {
+  return apiFetch<RoadmapResponse>("/api/roadmaps/generate", {
+    method: "POST",
+    body: JSON.stringify(input),
   });
 }
