@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { WorkspaceShell } from "@/components/workspace-shell";
 
 export default function WorkspaceLayout({
@@ -5,5 +6,9 @@ export default function WorkspaceLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <WorkspaceShell>{children}</WorkspaceShell>;
+  return (
+    <Suspense fallback={null}>
+      <WorkspaceShell>{children}</WorkspaceShell>
+    </Suspense>
+  );
 }

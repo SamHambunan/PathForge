@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { RoadmapDetail } from "@/lib/api";
 
 export function RoadmapSkeleton({ label }: { label?: string }) {
@@ -117,43 +118,71 @@ export function RoadmapView({ roadmap }: { roadmap: RoadmapDetail }) {
             </div>
 
             <ol className="divide-y divide-surface-2">
-              {moduleItem.lessons.map((lesson, lessonIdx) => (
-                <li
-                  key={lesson.id}
-                  className="flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-5"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-baseline gap-2.5">
-                      <span className="shrink-0 font-mono text-xs text-surface-5 tabular-nums">
-                        {moduleIdx + 1}.{lessonIdx + 1}
-                      </span>
-                      <span className="text-sm font-medium text-surface-6">
-                        {lesson.title}
-                      </span>
-                    </div>
-                    <p className="mt-1 pl-7 max-w-[70ch] text-[13px] leading-5 text-surface-5">
-                      {lesson.summary}
-                    </p>
-                  </div>
+              {moduleItem.lessons.map((lesson, lessonIdx) => {
+                const statusLabel = lesson.is_completed
+                  ? "Completed"
+                  : lesson.is_hydrated
+                    ? "Ready"
+                    : "Lesson stub";
 
-                  <div className="flex shrink-0 items-center gap-3 pl-7 sm:pl-0">
-                    {lesson.estimated_minutes !== null && (
-                      <span className="font-mono text-xs text-surface-5 tabular-nums">
-                        {lesson.estimated_minutes} min
-                      </span>
-                    )}
-                    <span
-                      className={`rounded-[4px] border px-2 py-0.5 text-xs font-medium ${
-                        lesson.is_completed
-                          ? "border-pass/30 bg-pass/10 text-pass"
-                          : "border-surface-2 bg-surface-0 text-surface-5"
-                      }`}
+                return (
+                  <li key={lesson.id}>
+                    <Link
+                      href={`/lessons/${lesson.id}`}
+                      className="group flex flex-col gap-2 px-4 py-3.5 transition-colors duration-150 hover:bg-surface-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-5"
                     >
-                      {lesson.is_completed ? "Completed" : "Lesson stub"}
-                    </span>
-                  </div>
-                </li>
-              ))}
+                      <div className="min-w-0">
+                        <div className="flex items-baseline gap-2.5">
+                          <span className="shrink-0 font-mono text-xs text-surface-5 tabular-nums">
+                            {moduleIdx + 1}.{lessonIdx + 1}
+                          </span>
+                          <span className="text-sm font-medium text-surface-6 group-hover:underline underline-offset-4">
+                            {lesson.title}
+                          </span>
+                        </div>
+                        <p className="mt-1 pl-7 max-w-[70ch] text-[13px] leading-5 text-surface-5">
+                          {lesson.summary}
+                        </p>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-3 pl-7 sm:pl-0">
+                        {lesson.estimated_minutes !== null && (
+                          <span className="font-mono text-xs text-surface-5 tabular-nums">
+                            {lesson.estimated_minutes} min
+                          </span>
+                        )}
+                        <span
+                          className={`rounded-[4px] border px-2 py-0.5 text-xs font-medium ${
+                            lesson.is_completed
+                              ? "border-pass/30 bg-pass/10 text-pass"
+                              : lesson.is_hydrated
+                                ? "border-surface-3 bg-surface-white text-surface-6"
+                                : "border-surface-2 bg-surface-0 text-surface-5"
+                          }`}
+                        >
+                          {statusLabel}
+                        </span>
+                        <svg
+                          width="14"
+                          height="14"
+                          viewBox="0 0 16 16"
+                          fill="none"
+                          aria-hidden="true"
+                          className="text-surface-4 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-surface-6"
+                        >
+                          <path
+                            d="M6 3.5L10.5 8L6 12.5"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
             </ol>
           </section>
         ))}

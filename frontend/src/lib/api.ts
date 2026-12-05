@@ -20,6 +20,63 @@ export interface LessonStub {
   generated_at: string | null;
 }
 
+export interface LessonCodeAnnotation {
+  line: string;
+  note: string;
+}
+
+export interface LessonAnnotatedCode {
+  language: string;
+  code: string;
+  annotations: LessonCodeAnnotation[];
+}
+
+export interface LessonPitfall {
+  title: string;
+  explanation: string;
+}
+
+export interface LessonPlaygroundExercise {
+  prompt: string;
+  language: "javascript" | "python";
+  starter_code: string;
+}
+
+export interface LessonQuickCheckItem {
+  id: string;
+  question: string;
+  options: string[];
+}
+
+export interface LessonContent {
+  objectives: string[];
+  explanation_markdown: string;
+  mermaid_diagram: string;
+  annotated_code: LessonAnnotatedCode;
+  common_pitfalls: LessonPitfall[];
+  playground_exercise: LessonPlaygroundExercise;
+  quick_check: LessonQuickCheckItem[];
+}
+
+export interface LessonDetail extends LessonStub {
+  content: LessonContent | null;
+  module?: {
+    id: number;
+    title: string;
+    order_index: number;
+  };
+  roadmap?: {
+    id: number;
+    title: string;
+    track: TrackValue;
+    track_label: string;
+  };
+}
+
+export interface LessonResponse {
+  lesson: LessonDetail;
+}
+
 export interface RoadmapModule {
   id: number;
   roadmap_id: number;
@@ -214,5 +271,25 @@ export function generateRoadmap(input: {
   return apiFetch<RoadmapResponse>("/api/roadmaps/generate", {
     method: "POST",
     body: JSON.stringify(input),
+  });
+}
+
+export function fetchLesson(
+  lessonId: number,
+  signal?: AbortSignal,
+): Promise<LessonResponse> {
+  return apiFetch<LessonResponse>(`/api/lessons/${lessonId}`, {
+    method: "GET",
+    signal,
+  });
+}
+
+export function updateLessonCompletion(
+  lessonId: number,
+  isCompleted: boolean,
+): Promise<LessonResponse> {
+  return apiFetch<LessonResponse>(`/api/lessons/${lessonId}/completion`, {
+    method: "PATCH",
+    body: JSON.stringify({ is_completed: isCompleted }),
   });
 }
