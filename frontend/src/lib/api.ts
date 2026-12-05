@@ -55,6 +55,24 @@ export interface RoadmapResponse {
   roadmap: RoadmapDetail;
 }
 
+export type ReorderDirection = "up" | "down";
+
+export interface ModuleResponse {
+  module: RoadmapModule;
+}
+
+export interface ModulesReorderResponse {
+  modules: RoadmapModule[];
+}
+
+export interface LessonResponse {
+  lesson: LessonStub;
+}
+
+export interface LessonsReorderResponse {
+  lessons: LessonStub[];
+}
+
 export interface AuthResponse {
   token: string;
   learner: Learner;
@@ -214,5 +232,93 @@ export function generateRoadmap(input: {
   return apiFetch<RoadmapResponse>("/api/roadmaps/generate", {
     method: "POST",
     body: JSON.stringify(input),
+  });
+}
+
+export function updateRoadmap(
+  roadmapId: number,
+  input: { title?: string; track?: TrackValue },
+): Promise<RoadmapResponse> {
+  return apiFetch<RoadmapResponse>(`/api/roadmaps/${roadmapId}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export function deleteRoadmap(roadmapId: number): Promise<void> {
+  return apiFetch<void>(`/api/roadmaps/${roadmapId}`, {
+    method: "DELETE",
+  });
+}
+
+export function createModule(
+  roadmapId: number,
+  input: { title: string; description?: string },
+): Promise<ModuleResponse> {
+  return apiFetch<ModuleResponse>(`/api/roadmaps/${roadmapId}/modules`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateModule(
+  moduleId: number,
+  input: { title?: string; description?: string },
+): Promise<ModuleResponse> {
+  return apiFetch<ModuleResponse>(`/api/modules/${moduleId}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export function deleteModule(moduleId: number): Promise<void> {
+  return apiFetch<void>(`/api/modules/${moduleId}`, {
+    method: "DELETE",
+  });
+}
+
+export function reorderModule(
+  moduleId: number,
+  direction: ReorderDirection,
+): Promise<ModulesReorderResponse> {
+  return apiFetch<ModulesReorderResponse>(`/api/modules/${moduleId}/reorder`, {
+    method: "POST",
+    body: JSON.stringify({ direction }),
+  });
+}
+
+export function createLesson(
+  moduleId: number,
+  input: { title: string; summary?: string; estimated_minutes?: number | null },
+): Promise<LessonResponse> {
+  return apiFetch<LessonResponse>(`/api/modules/${moduleId}/lessons`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateLesson(
+  lessonId: number,
+  input: { title?: string; summary?: string; estimated_minutes?: number | null },
+): Promise<LessonResponse> {
+  return apiFetch<LessonResponse>(`/api/lessons/${lessonId}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export function deleteLesson(lessonId: number): Promise<void> {
+  return apiFetch<void>(`/api/lessons/${lessonId}`, {
+    method: "DELETE",
+  });
+}
+
+export function reorderLesson(
+  lessonId: number,
+  direction: ReorderDirection,
+): Promise<LessonsReorderResponse> {
+  return apiFetch<LessonsReorderResponse>(`/api/lessons/${lessonId}/reorder`, {
+    method: "POST",
+    body: JSON.stringify({ direction }),
   });
 }

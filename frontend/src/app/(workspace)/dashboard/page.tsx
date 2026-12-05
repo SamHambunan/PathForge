@@ -3,19 +3,19 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { GoalPromptComposer } from "@/components/goal-prompt-composer";
+import { useRoadmapWorkspace } from "@/components/roadmap-workspace-provider";
 import { RoadmapSkeleton, RoadmapView } from "@/components/roadmap-view";
 import {
   ApiError,
   fetchRoadmap,
-  fetchRoadmaps,
   generateRoadmap,
   type RoadmapDetail,
 } from "@/lib/api";
 import type { TrackValue } from "@/lib/tracks";
 
-interface LoadState {
-  status: "loading" | "ready" | "error";
-  error: string | null;
+interface DetailErrorState {
+  roadmapId: number;
+  message: string;
 }
 
 function isAbortError(err: unknown, signal: AbortSignal): boolean {
@@ -51,15 +51,24 @@ function RetryAlert({
 
 export default function DashboardPage() {
   const { learner } = useAuth();
+  const {
+    roadmaps,
+    selectedRoadmapId,
+    isComposing,
+    listStatus,
+    listError,
+    selectRoadmap,
+    openComposer,
+    closeComposer,
+    retryLoadRoadmaps,
+    upsertRoadmapSummary,
+    removeRoadmapSummary,
+  } = useRoadmapWorkspace();
 
   const [activeRoadmap, setActiveRoadmap] = useState<RoadmapDetail | null>(null);
-  const [loadState, setLoadState] = useState<LoadState>({
-    status: "loading",
-    error: null,
-  });
-  const [reloadKey, setReloadKey] = useState(0);
+  const [detailError, setDetailError] = useState<DetailErrorState | null>(null);
+  const [detailReloadKey, setDetailReloadKey] = useState(0);
 
-  const [isComposing, setIsComposing] = useState(false);
   const [goalPrompt, setGoalPrompt] = useState("");
   const [selectedTrack, setSelectedTrack] = useState<TrackValue | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -67,43 +76,37 @@ export default function DashboardPage() {
   const [goalFieldErrors, setGoalFieldErrors] = useState<string[] | undefined>(undefined);
 
   useEffect(() => {
+    if (listStatus !== "ready" || selectedRoadmapId === null) {
+      return;
+    }
+
+    if (activeRoadmap?.id === selectedRoadmapId) {
+      return;
+    }
+
     const controller = new AbortController();
 
-    async function loadInitialRoadmap() {
-      try {
-        const list = await fetchRoadmaps(controller.signal);
+    fetchRoadmap(selectedRoadmapId, controller.signal)
+      .then((res) => {
         if (controller.signal.aborted) return;
-
-        if (list.roadmaps.length === 0) {
-          setActiveRoadmap(null);
-          setIsComposing(true);
-          setLoadState({ status: "ready", error: null });
-          return;
-        }
-
-        const detail = await fetchRoadmap(list.roadmaps[0].id, controller.signal);
-        if (controller.signal.aborted) return;
-
-        setActiveRoadmap(detail.roadmap);
-        setLoadState({ status: "ready", error: null });
-      } catch (err) {
+        setActiveRoadmap(res.roadmap);
+        setDetailError(null);
+      })
+      .catch((err) => {
         if (isAbortError(err, controller.signal)) return;
-        setLoadState({
-          status: "error",
-          error:
+        setDetailError({
+          roadmapId: selectedRoadmapId,
+          message:
             err instanceof Error
               ? err.message
               : "Unable to load your Roadmap. Please retry.",
         });
-      }
-    }
-
-    void loadInitialRoadmap();
+      });
 
     return () => {
       controller.abort();
     };
-  }, [reloadKey]);
+  }, [listStatus, selectedRoadmapId, activeRoadmap?.id, detailReloadKey]);
 
   async function handleGenerateRoadmap() {
     const trimmedPrompt = goalPrompt.trim();
@@ -124,8 +127,8 @@ export default function DashboardPage() {
       });
 
       setActiveRoadmap(response.roadmap);
-      setLoadState({ status: "ready", error: null });
-      setIsComposing(false);
+      setDetailError(null);
+      upsertRoadmapSummary(response.roadmap, { select: true });
       setGoalPrompt("");
       setSelectedTrack(null);
     } catch (err) {
@@ -135,11 +138,51 @@ export default function DashboardPage() {
       } else {
         setGenerateError("Unable to generate your Roadmap right now. Please retry.");
       }
-      setIsComposing(true);
+      openComposer();
     } finally {
       setIsGenerating(false);
     }
   }
+
+  function handleRoadmapChange(updated: RoadmapDetail) {
+    setActiveRoadmap(updated);
+    upsertRoadmapSummary(updated);
+  }
+
+  function handleRoadmapDeleted(roadmapId: number) {
+    if (activeRoadmap?.id === roadmapId) {
+      setActiveRoadmap(null);
+    }
+    setDetailError(null);
+    removeRoadmapSummary(roadmapId);
+  }
+
+  const activeDetailError =
+    selectedRoadmapId !== null && detailError?.roadmapId === selectedRoadmapId
+      ? detailError.message
+      : null;
+
+  const isLoadingDetail =
+    listStatus === "ready" &&
+    selectedRoadmapId !== null &&
+    !isComposing &&
+    !isGenerating &&
+    activeRoadmap?.id !== selectedRoadmapId &&
+    activeDetailError === null;
+
+  const showingComposer =
+    listStatus === "ready" &&
+    !isGenerating &&
+    (isComposing || roadmaps.length === 0 || selectedRoadmapId === null);
+
+  const showingRoadmap =
+    listStatus === "ready" &&
+    !isGenerating &&
+    !showingComposer &&
+    !isLoadingDetail &&
+    activeDetailError === null &&
+    activeRoadmap !== null &&
+    activeRoadmap.id === selectedRoadmapId;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -149,17 +192,17 @@ export default function DashboardPage() {
             {learner ? `${learner.name}'s Roadmaps` : "Roadmaps"}
           </h1>
           <p className="mt-1 text-sm text-surface-5">
-            Turn one learning goal into a structured multi-phase curriculum of Modules and Lesson stubs.
+            Turn one learning goal into an editable curriculum of Modules and Lesson stubs.
           </p>
         </div>
 
-        {loadState.status === "ready" && activeRoadmap && !isComposing && !isGenerating && (
+        {listStatus === "ready" && roadmaps.length > 0 && !showingComposer && !isGenerating && (
           <button
             type="button"
             onClick={() => {
               setGenerateError(null);
               setGoalFieldErrors(undefined);
-              setIsComposing(true);
+              openComposer();
             }}
             className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-[5px] bg-surface-6 px-4 text-[13px] font-medium text-surface-white transition-colors duration-150 hover:bg-[#27272a]"
           >
@@ -168,25 +211,60 @@ export default function DashboardPage() {
         )}
       </div>
 
-      {loadState.status === "loading" && (
-        <RoadmapSkeleton label="Loading Roadmaps…" />
+      {listStatus === "ready" && roadmaps.length > 0 && !isGenerating && (
+        <div className="lg:hidden">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-surface-5">
+            Switch Roadmap
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {roadmaps.map((item) => {
+              const isSelected = !showingComposer && selectedRoadmapId === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => selectRoadmap(item.id)}
+                  className={`inline-flex max-w-full cursor-pointer items-center gap-2 rounded-[5px] border px-3 py-1.5 text-xs transition-colors duration-150 ${
+                    isSelected
+                      ? "border-surface-6 bg-surface-6 font-medium text-surface-white"
+                      : "border-surface-2 bg-surface-0 text-surface-6 hover:border-surface-4 hover:bg-surface-1"
+                  }`}
+                >
+                  <span className="truncate">{item.title}</span>
+                  <span className="shrink-0 font-mono text-[11px] opacity-80 tabular-nums">
+                    {item.completed_lessons_count}/{item.lessons_count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       )}
 
-      {loadState.status === "error" && loadState.error && (
+      {listStatus === "loading" && <RoadmapSkeleton label="Loading Roadmaps…" />}
+
+      {listStatus === "error" && listError && (
+        <RetryAlert message={listError} onRetry={retryLoadRoadmaps} />
+      )}
+
+      {isGenerating && (
+        <RoadmapSkeleton label="Generating your multi-phase Roadmap…" />
+      )}
+
+      {isLoadingDetail && <RoadmapSkeleton label="Loading Roadmap…" />}
+
+      {listStatus === "ready" && !isComposing && activeDetailError && (
         <RetryAlert
-          message={loadState.error}
+          message={activeDetailError}
           onRetry={() => {
-            setLoadState({ status: "loading", error: null });
-            setReloadKey((prev) => prev + 1);
+            setDetailError(null);
+            setDetailReloadKey((prev) => prev + 1);
           }}
         />
       )}
 
-      {loadState.status === "ready" && isGenerating && (
-        <RoadmapSkeleton label="Generating your multi-phase Roadmap…" />
-      )}
-
-      {loadState.status === "ready" && !isGenerating && (isComposing || !activeRoadmap) && (
+      {showingComposer && (
         <GoalPromptComposer
           goalPrompt={goalPrompt}
           selectedTrack={selectedTrack}
@@ -200,9 +278,9 @@ export default function DashboardPage() {
           onSelectTrack={setSelectedTrack}
           onSubmit={handleGenerateRoadmap}
           onCancel={
-            activeRoadmap
+            roadmaps.length > 0 && selectedRoadmapId !== null
               ? () => {
-                  setIsComposing(false);
+                  closeComposer();
                   setGenerateError(null);
                   setGoalFieldErrors(undefined);
                 }
@@ -211,8 +289,13 @@ export default function DashboardPage() {
         />
       )}
 
-      {loadState.status === "ready" && !isGenerating && !isComposing && activeRoadmap && (
-        <RoadmapView roadmap={activeRoadmap} />
+      {showingRoadmap && activeRoadmap && (
+        <RoadmapView
+          key={activeRoadmap.id}
+          roadmap={activeRoadmap}
+          onRoadmapChange={handleRoadmapChange}
+          onRoadmapDeleted={handleRoadmapDeleted}
+        />
       )}
     </div>
   );
