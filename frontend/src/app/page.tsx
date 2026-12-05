@@ -1,68 +1,134 @@
-import Image from "next/image";
+import Link from "next/link";
+import { BrandMark } from "@/components/brand-mark";
+import { EntryNavActions } from "@/components/entry-nav-actions";
 
-export default function Home() {
+const CANONICAL_TRACKS = [
+  "Web Development",
+  "Mobile Development",
+  "Backend",
+  "Databases",
+  "Software Architecture",
+  "Cybersecurity",
+  "DevOps/Cloud",
+  "Systems Programming",
+  "Software Testing/QA",
+] as const;
+
+const WORKFLOW_STAGES = [
+  {
+    code: "STAGE 01",
+    title: "Goal Prompt to Editable Roadmap",
+    detail: "Organize Modules and Lesson stubs across canonical engineering Tracks.",
+  },
+  {
+    code: "STAGE 02",
+    title: "Bite-Sized Lessons & QuickChecks",
+    detail: "Study 5–15 minute units with diagrams, pitfalls, and deterministic scoring.",
+  },
+  {
+    code: "STAGE 03",
+    title: "In-Browser Playground & CodeReview",
+    detail: "Run JavaScript or Python locally in Web Workers and request structured review.",
+  },
+  {
+    code: "STAGE 04",
+    title: "Personal Tutor & WeakTopic Loop",
+    detail: "Resolve misunderstandings in context and clear WeakTopics above 70%.",
+  },
+] as const;
+
+export default function HomePage() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="min-h-screen flex flex-col bg-surface-0 text-surface-6">
+      <header className="h-14 border-b border-surface-2 bg-surface-white">
+        <div className="mx-auto flex h-full max-w-6xl items-center justify-between px-4 sm:px-6">
+          <BrandMark href="/" />
+          <EntryNavActions />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+      </header>
+
+      <main className="flex-1">
+        <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-16">
+          <div className="grid gap-10 lg:grid-cols-[1.15fr_1fr] lg:items-start">
+            <div className="max-w-xl">
+              <h1 className="text-3xl font-semibold leading-[1.12] tracking-[-0.03em] text-surface-6 sm:text-[40px]">
+                One learning goal to structured engineering practice.
+              </h1>
+              <p className="mt-4 text-base leading-7 text-surface-5">
+                Pathforge turns a natural-language goal into an editable Roadmap of
+                Modules and bite-sized Lessons—paired with deterministic QuickChecks,
+                an in-browser JavaScript and Python Playground, structured CodeReview,
+                and a lesson-scoped Personal Tutor.
+              </p>
+
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <Link
+                  href="/register"
+                  className="inline-flex h-10 items-center justify-center rounded-[5px] bg-surface-6 px-5 text-sm font-medium text-surface-white transition-colors duration-150 hover:bg-[#27272a]"
+                >
+                  Create Learner account
+                </Link>
+                <Link
+                  href="/login"
+                  className="inline-flex h-10 items-center justify-center rounded-[5px] border border-surface-3 bg-surface-white px-5 text-sm font-medium text-surface-6 transition-colors duration-150 hover:bg-surface-1"
+                >
+                  Log in to Workspace
+                </Link>
+              </div>
+            </div>
+
+            <div className="rounded-[6px] border border-surface-2 bg-surface-white">
+              <div className="flex items-center justify-between border-b border-surface-2 px-4 py-3">
+                <span className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-surface-5">
+                  Workspace Architecture
+                </span>
+                <span className="font-mono text-[11px] text-surface-5">
+                  4 Core Loops
+                </span>
+              </div>
+              <div className="divide-y divide-surface-2">
+                {WORKFLOW_STAGES.map((stage) => (
+                  <div key={stage.code} className="px-4 py-3.5">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="text-sm font-medium text-surface-6">
+                        {stage.title}
+                      </span>
+                      <span className="shrink-0 font-mono text-[11px] text-surface-5 tabular-nums">
+                        {stage.code}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[13px] leading-5 text-surface-5">
+                      {stage.detail}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="border-t border-surface-2 bg-surface-white">
+          <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <span className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-surface-5">
+                Canonical Tracks
+              </span>
+              <span className="font-mono text-[11px] text-surface-5 tabular-nums">
+                9 Disciplines
+              </span>
+            </div>
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {CANONICAL_TRACKS.map((track) => (
+                <li
+                  key={track}
+                  className="rounded-[4px] border border-surface-2 bg-surface-0 px-2.5 py-1 text-xs font-medium text-surface-6"
+                >
+                  {track}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
       </main>
     </div>
   );
