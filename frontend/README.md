@@ -31,6 +31,10 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 
 ## Deploy on Vercel
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Set `NEXT_PUBLIC_API_URL` to the Render API origin before building the Vercel frontend. Set `FRONTEND_URL` on Render to the Vercel frontend origin so the browser can send bearer-authenticated requests.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Optional demo Learner
+
+On the evaluation database, run `php artisan db:seed --class=DemoLearnerSeeder` from the Laravel backend. Use `--force` when intentionally seeding in a production environment. The seeder creates one shared demo Learner with a sample Roadmap and two graded QuickChecks, and can be run again without duplicating the records.
+
+Set `NEXT_PUBLIC_DEMO_ENABLED=true` before building the evaluation frontend. On the login screen, select **Fill in demo credentials**, then **Log in**. Anyone who can access that screen can use the shared demo Learner.

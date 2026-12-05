@@ -137,6 +137,22 @@ export interface RoadmapsListResponse {
   roadmaps: RoadmapSummary[];
 }
 
+export interface DashboardAttempt {
+  id: number;
+  score_percent: number;
+  passed: boolean;
+  created_at: string | null;
+  lesson: { id: number; title: string };
+  roadmap: { id: number; title: string };
+}
+
+export interface DashboardResponse extends RoadmapsListResponse {
+  progress: { completed: number; total: number; percentage: number };
+  recent_quick_checks: DashboardAttempt[];
+  weak_topics: DashboardAttempt[];
+  passed_lessons_count: number;
+}
+
 export interface RoadmapResponse {
   roadmap: RoadmapDetail;
 }
@@ -294,11 +310,8 @@ export function logoutLearner(): Promise<{ message: string }> {
   });
 }
 
-export function fetchRoadmaps(signal?: AbortSignal): Promise<RoadmapsListResponse> {
-  return apiFetch<RoadmapsListResponse>("/api/roadmaps", {
-    method: "GET",
-    signal,
-  });
+export function fetchDashboard(signal?: AbortSignal): Promise<DashboardResponse> {
+  return apiFetch<DashboardResponse>("/api/dashboard", { signal });
 }
 
 export function fetchRoadmap(

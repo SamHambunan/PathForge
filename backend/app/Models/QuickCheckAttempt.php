@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -54,6 +55,23 @@ class QuickCheckAttempt extends Model
         return $this->score_percent < self::PASS_THRESHOLD;
     }
 
+    public static function forLearner(User $learner): Builder
+    {
+        return self::query()
+            ->where('user_id', $learner->id)
+            ->whereRelation('lesson.module.roadmap', 'user_id', $learner->id);
+    }
+
+    public static function latestForLearner(User $learner): Builder
+    {
+        // Use submission order even when retakes share the same timestamp.
+        $latestAttemptIds = self::forLearner($learner)
+            ->selectRaw('MAX(id)')
+            ->groupBy('lesson_id');
+
+        return self::query()->whereIn('id', $latestAttemptIds);
+    }
+
     /**
      * Return active WeakTopic attempts strictly from each Lesson's latest attempt for the Learner.
      *
@@ -61,17 +79,19 @@ class QuickCheckAttempt extends Model
      */
     public static function activeWeakTopicsFor(User $learner): Collection
     {
-        // Order and group by id rather than created_at so rapid retakes within the same second remain deterministic.
-        $latestAttemptIds = self::query()
-            ->selectRaw('MAX(id)')
-            ->where('user_id', $learner->id)
-            ->groupBy('lesson_id');
-
-        return self::query()
-            ->whereIn('id', $latestAttemptIds)
+        return self::latestForLearner($learner)
             ->where('score_percent', '<', self::PASS_THRESHOLD)
-            ->with(['lesson.module.roadmap'])
+            ->with(self::dashboardRelations())
             ->latest('id')
             ->get();
+    }
+
+    public static function dashboardRelations(): array
+    {
+        return [
+            'lesson' => fn ($query) => $query->without('latestQuickCheckAttempt')->select('id', 'module_id', 'title'),
+            'lesson.module:id,roadmap_id',
+            'lesson.module.roadmap:id,title',
+        ];
     }
 }

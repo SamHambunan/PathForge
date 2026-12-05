@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\LessonController;
 use App\Http\Controllers\Api\ModuleController;
 use App\Http\Controllers\Api\PlaygroundController;
@@ -19,6 +20,8 @@ Route::prefix('auth')->group(function (): void {
 });
 
 Route::middleware('auth:sanctum')->group(function (): void {
+    Route::get('/dashboard', DashboardController::class);
+
     Route::get('/roadmaps', [RoadmapController::class, 'index']);
     Route::post('/roadmaps/generate', [RoadmapController::class, 'generate']);
     Route::get('/roadmaps/{roadmap}', [RoadmapController::class, 'show']);

@@ -10,11 +10,12 @@ import {
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
-import { fetchRoadmaps, type RoadmapSummary } from "@/lib/api";
+import { fetchDashboard, type DashboardResponse, type RoadmapSummary } from "@/lib/api";
 
 export type RoadmapListStatus = "loading" | "ready" | "error";
 
 interface RoadmapWorkspaceContextValue {
+  dashboard: DashboardResponse | null;
   roadmaps: RoadmapSummary[];
   selectedRoadmapId: number | null;
   isComposing: boolean;
@@ -24,6 +25,7 @@ interface RoadmapWorkspaceContextValue {
   openComposer: () => void;
   closeComposer: () => void;
   retryLoadRoadmaps: () => void;
+  refreshDashboard: () => void;
   upsertRoadmapSummary: (summary: RoadmapSummary, options?: { select?: boolean }) => void;
   removeRoadmapSummary: (roadmapId: number) => void;
 }
@@ -31,6 +33,7 @@ interface RoadmapWorkspaceContextValue {
 const RoadmapWorkspaceContext = createContext<RoadmapWorkspaceContextValue | undefined>(
   undefined,
 );
+const EMPTY_ROADMAPS: RoadmapSummary[] = [];
 
 function toSummary(item: RoadmapSummary): RoadmapSummary {
   return {
@@ -53,12 +56,13 @@ export function RoadmapWorkspaceProvider({ children }: { children: React.ReactNo
   const pathname = usePathname();
   const { status: authStatus } = useAuth();
 
-  const [roadmaps, setRoadmaps] = useState<RoadmapSummary[]>([]);
+  const [dashboard, setDashboard] = useState<DashboardResponse | null>(null);
   const [selectedRoadmapId, setSelectedRoadmapId] = useState<number | null>(null);
   const [isComposing, setIsComposing] = useState(false);
-  const [listStatus, setListStatus] = useState<RoadmapListStatus>("loading");
   const [listError, setListError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const roadmaps = dashboard?.roadmaps ?? EMPTY_ROADMAPS;
+  const listStatus: RoadmapListStatus = dashboard ? "ready" : listError ? "error" : "loading";
 
   useEffect(() => {
     if (authStatus !== "authenticated") {
@@ -67,12 +71,11 @@ export function RoadmapWorkspaceProvider({ children }: { children: React.ReactNo
 
     const controller = new AbortController();
 
-    fetchRoadmaps(controller.signal)
+    fetchDashboard(controller.signal)
       .then((res) => {
         if (controller.signal.aborted) return;
 
-        setRoadmaps(res.roadmaps);
-        setListStatus("ready");
+        setDashboard(res);
         setListError(null);
         setSelectedRoadmapId((prev) => {
           if (prev !== null && res.roadmaps.some((item) => item.id === prev)) {
@@ -96,7 +99,6 @@ export function RoadmapWorkspaceProvider({ children }: { children: React.ReactNo
             ? err.message
             : "Unable to load your Roadmaps. Please retry.",
         );
-        setListStatus("error");
       });
 
     return () => {
@@ -126,48 +128,53 @@ export function RoadmapWorkspaceProvider({ children }: { children: React.ReactNo
     setIsComposing(false);
   }, []);
 
+  const refreshDashboard = useCallback(() => setReloadKey((prev) => prev + 1), []);
+
   const retryLoadRoadmaps = useCallback(() => {
-    setListStatus("loading");
     setListError(null);
-    setReloadKey((prev) => prev + 1);
-  }, []);
+    refreshDashboard();
+  }, [refreshDashboard]);
 
   const upsertRoadmapSummary = useCallback(
     (item: RoadmapSummary, options?: { select?: boolean }) => {
       const nextSummary = toSummary(item);
-      setRoadmaps((prev) => {
-        const exists = prev.some((existing) => existing.id === nextSummary.id);
-        return exists
-          ? prev.map((existing) => (existing.id === nextSummary.id ? nextSummary : existing))
-          : [nextSummary, ...prev];
+      setDashboard((previous) => {
+        if (!previous) return previous;
+        const exists = previous.roadmaps.some((existing) => existing.id === nextSummary.id);
+        const updated = exists
+          ? previous.roadmaps.map((existing) => (existing.id === nextSummary.id ? nextSummary : existing))
+          : [nextSummary, ...previous.roadmaps];
+        return { ...previous, roadmaps: updated };
       });
-      setListStatus("ready");
       setListError(null);
+      refreshDashboard();
 
       if (options?.select) {
         setSelectedRoadmapId(nextSummary.id);
         setIsComposing(false);
       }
     },
-    [],
+    [refreshDashboard],
   );
 
   const removeRoadmapSummary = useCallback(
     (roadmapId: number) => {
       const remaining = roadmaps.filter((item) => item.id !== roadmapId);
-      setRoadmaps(remaining);
+      setDashboard((previous) => previous && { ...previous, roadmaps: remaining });
       if (selectedRoadmapId === roadmapId) {
         setSelectedRoadmapId(remaining[0]?.id ?? null);
       }
       if (remaining.length === 0) {
         setIsComposing(true);
       }
+      refreshDashboard();
     },
-    [roadmaps, selectedRoadmapId],
+    [roadmaps, selectedRoadmapId, refreshDashboard],
   );
 
   const value = useMemo<RoadmapWorkspaceContextValue>(
     () => ({
+      dashboard,
       roadmaps,
       selectedRoadmapId,
       isComposing,
@@ -177,10 +184,12 @@ export function RoadmapWorkspaceProvider({ children }: { children: React.ReactNo
       openComposer,
       closeComposer,
       retryLoadRoadmaps,
+      refreshDashboard,
       upsertRoadmapSummary,
       removeRoadmapSummary,
     }),
     [
+      dashboard,
       roadmaps,
       selectedRoadmapId,
       isComposing,
@@ -190,6 +199,7 @@ export function RoadmapWorkspaceProvider({ children }: { children: React.ReactNo
       openComposer,
       closeComposer,
       retryLoadRoadmaps,
+      refreshDashboard,
       upsertRoadmapSummary,
       removeRoadmapSummary,
     ],
