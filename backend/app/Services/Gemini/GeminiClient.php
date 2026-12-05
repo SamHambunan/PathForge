@@ -22,4 +22,9 @@ interface GeminiClient
         string $lessonSummary,
         ?int $estimatedMinutes = null,
     ): LessonContentDraft;
+
+    /**
+     * Generate a structured CodeReview for a Learner's JavaScript or Python Playground submission.
+     */
+    public function reviewCode(CodeReviewInput $input): CodeReviewDraft;
 }

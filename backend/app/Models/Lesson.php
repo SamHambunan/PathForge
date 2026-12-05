@@ -56,6 +56,11 @@ class Lesson extends Model
         return $this->hasOne(QuickCheckAttempt::class)->latestOfMany('id');
     }
 
+    public function playgroundSubmissions(): HasMany
+    {
+        return $this->hasMany(PlaygroundSubmission::class);
+    }
+
     public function isHydrated(): bool
     {
         return $this->content_json !== null;

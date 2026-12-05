@@ -9,6 +9,8 @@ class FakeGeminiClient implements GeminiClient
 {
     public int $generateLessonCalls = 0;
 
+    public int $reviewCodeCalls = 0;
+
     public function generateRoadmap(string $goalPrompt, ?Track $preferredTrack = null): RoadmapDraft
     {
         $track = $preferredTrack ?? $this->inferTrack($goalPrompt);
@@ -229,6 +231,74 @@ MERMAID;
                     'correct_index' => 1,
                     'explanation' => 'Strict schema validation protects persisted state and surfaces a clean 502/503 recovery path.',
                 ],
+            ],
+        ]);
+    }
+
+    public function reviewCode(CodeReviewInput $input): CodeReviewDraft
+    {
+        $this->reviewCodeCalls++;
+
+        $hasError = $input->executionError !== null && trim($input->executionError) !== '';
+        $hasOutput = $input->executionOutput !== null && trim($input->executionOutput) !== '';
+        $contextLabel = $input->lessonTitle !== null && trim($input->lessonTitle) !== ''
+            ? " for \"{$input->lessonTitle}\""
+            : '';
+
+        if ($hasError) {
+            return CodeReviewDraft::fromArray([
+                'overall_score' => 58,
+                'summary' => "Your {$input->language->label()} solution{$contextLabel} hit a runtime error during execution. Guard the failing boundary before returning results.",
+                'correctness' => [
+                    'score' => 48,
+                    'feedback' => "Execution failed with: {$input->executionError}",
+                ],
+                'readability' => [
+                    'score' => 76,
+                    'feedback' => 'Structure is easy to follow, though edge-case guards would make intent clearer.',
+                ],
+                'maintainability' => [
+                    'score' => 68,
+                    'feedback' => 'Extract input validation into an explicit guard clause so failures stay predictable.',
+                ],
+                'bugs' => [
+                    [
+                        'severity' => 'high',
+                        'line_hint' => 'Line 2',
+                        'description' => "Unhandled runtime failure reported by the browser worker: {$input->executionError}",
+                        'fix_suggestion' => 'Validate inputs before performing the failing operation and handle invalid values explicitly.',
+                    ],
+                ],
+                'next_steps' => [
+                    'Add an explicit guard for invalid or zero inputs at the start of the function.',
+                    'Re-run the code in the Playground to verify stdout passes without errors.',
+                ],
+            ]);
+        }
+
+        return CodeReviewDraft::fromArray([
+            'overall_score' => $hasOutput ? 88 : 82,
+            'summary' => "Solid {$input->language->label()} implementation{$contextLabel} with clear control flow and clean execution.",
+            'correctness' => [
+                'score' => $hasOutput ? 90 : 82,
+                'feedback' => $hasOutput
+                    ? 'Execution completed cleanly with captured output.'
+                    : 'Logic looks sound; run the script in the Playground to verify output against edge cases.',
+            ],
+            'readability' => [
+                'score' => 88,
+                'feedback' => 'Variable names and block structure communicate intent clearly.',
+            ],
+            'maintainability' => [
+                'score' => 86,
+                'feedback' => 'Small focused scope makes future changes and unit testing straightforward.',
+            ],
+            'bugs' => [],
+            'next_steps' => [
+                'Verify boundary inputs such as empty values or unexpected types.',
+                $input->exercisePrompt !== null && trim($input->exercisePrompt) !== ''
+                    ? 'Double-check every requirement from the Lesson exercise prompt.'
+                    : 'Keep functions pure and small where possible.',
             ],
         ]);
     }
