@@ -6,10 +6,12 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
 import {
+  ApiError,
   clearStoredToken,
   fetchCurrentLearner,
   getStoredToken,
@@ -18,13 +20,18 @@ import {
   type Learner,
 } from "@/lib/api";
 
-export type AuthStatus = "loading" | "authenticated" | "unauthenticated";
+export type AuthStatus =
+  | "loading"
+  | "authenticated"
+  | "unauthenticated"
+  | "error";
 
 interface AuthContextValue {
   learner: Learner | null;
   status: AuthStatus;
   setSession: (token: string, learner: Learner) => void;
   logout: () => Promise<void>;
+  retryBootstrap: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -33,47 +40,75 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [learner, setLearner] = useState<Learner | null>(null);
   const [status, setStatus] = useState<AuthStatus>("loading");
+  const sessionVersionRef = useRef(0);
+  const bootstrapAbortRef = useRef<AbortController | null>(null);
 
-  useEffect(() => {
-    let active = true;
+  const startBootstrap = useCallback(() => {
+    bootstrapAbortRef.current?.abort();
+    const controller = new AbortController();
+    bootstrapAbortRef.current = controller;
+    const version = sessionVersionRef.current;
+
     const token = getStoredToken();
-
     if (!token) {
       queueMicrotask(() => {
-        if (active) {
+        if (!controller.signal.aborted && sessionVersionRef.current === version) {
           setStatus("unauthenticated");
         }
       });
-      return () => {
-        active = false;
-      };
+      return controller;
     }
 
-    fetchCurrentLearner()
+    fetchCurrentLearner(controller.signal)
       .then((res) => {
-        if (!active) return;
+        if (controller.signal.aborted || sessionVersionRef.current !== version) {
+          return;
+        }
         setLearner(res.learner);
         setStatus("authenticated");
       })
-      .catch(() => {
-        if (!active) return;
-        clearStoredToken();
-        setLearner(null);
-        setStatus("unauthenticated");
+      .catch((err) => {
+        if (
+          (err instanceof DOMException && err.name === "AbortError") ||
+          controller.signal.aborted ||
+          sessionVersionRef.current !== version
+        ) {
+          return;
+        }
+
+        if (err instanceof ApiError && err.status === 401) {
+          clearStoredToken();
+          setLearner(null);
+          setStatus("unauthenticated");
+          return;
+        }
+
+        // Keep stored token intact on transient network/5xx errors so Learners can retry.
+        setStatus("error");
       });
 
-    return () => {
-      active = false;
-    };
+    return controller;
   }, []);
 
+  useEffect(() => {
+    const controller = startBootstrap();
+    return () => {
+      controller.abort();
+    };
+  }, [startBootstrap]);
+
   const setSession = useCallback((token: string, nextLearner: Learner) => {
+    sessionVersionRef.current += 1;
+    bootstrapAbortRef.current?.abort();
     setStoredToken(token);
     setLearner(nextLearner);
     setStatus("authenticated");
   }, []);
 
   const logout = useCallback(async () => {
+    sessionVersionRef.current += 1;
+    bootstrapAbortRef.current?.abort();
+
     try {
       if (getStoredToken()) {
         await logoutLearner();
@@ -88,9 +123,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [router]);
 
+  const retryBootstrap = useCallback(() => {
+    setStatus("loading");
+    startBootstrap();
+  }, [startBootstrap]);
+
   const value = useMemo<AuthContextValue>(
-    () => ({ learner, status, setSession, logout }),
-    [learner, status, setSession, logout],
+    () => ({ learner, status, setSession, logout, retryBootstrap }),
+    [learner, status, setSession, logout, retryBootstrap],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -77,7 +77,10 @@ export async function apiFetch<T>(
       ...init,
       headers,
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw err;
+    }
     throw new ApiError(
       0,
       "Unable to reach the Pathforge API. Check your connection and try again.",
@@ -124,9 +127,10 @@ export function loginLearner(input: {
   });
 }
 
-export function fetchCurrentLearner(): Promise<MeResponse> {
+export function fetchCurrentLearner(signal?: AbortSignal): Promise<MeResponse> {
   return apiFetch<MeResponse>("/api/auth/me", {
     method: "GET",
+    signal,
   });
 }
 

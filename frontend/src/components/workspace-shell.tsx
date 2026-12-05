@@ -13,7 +13,7 @@ const WORKSPACE_NAV = [
 export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { learner, status, logout } = useAuth();
+  const { learner, status, logout, retryBootstrap } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -39,6 +39,44 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
     setMobileMenuOpen(false);
     await logout();
     setSigningOut(false);
+  }
+
+  if (status === "error") {
+    return (
+      <div className="min-h-screen flex flex-col bg-surface-0 text-surface-6">
+        <header className="h-14 border-b border-surface-2 bg-surface-white px-4 sm:px-6 flex items-center">
+          <BrandMark href="/" />
+        </header>
+        <main className="flex flex-1 items-center justify-center px-4 py-10">
+          <div className="w-full max-w-md rounded-[6px] border border-surface-2 bg-surface-white p-6">
+            <h1 className="text-lg font-semibold tracking-[-0.02em] text-surface-6">
+              Unable to verify your session
+            </h1>
+            <p className="mt-2 text-sm leading-6 text-surface-5">
+              The Pathforge API could not be reached right now. Your saved session is
+              still intact—retry once the service responds.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                onClick={retryBootstrap}
+                className="inline-flex h-9 cursor-pointer items-center rounded-[5px] bg-surface-6 px-4 text-[13px] font-medium text-surface-white transition-colors duration-150 hover:bg-[#27272a]"
+              >
+                Retry
+              </button>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                disabled={signingOut}
+                className="inline-flex h-9 cursor-pointer items-center rounded-[5px] border border-surface-3 bg-surface-white px-4 text-[13px] font-medium text-surface-6 transition-colors duration-150 hover:bg-surface-1 disabled:opacity-60"
+              >
+                {signingOut ? "Signing out…" : "Log in again"}
+              </button>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
   }
 
   if (status === "loading" || status === "unauthenticated" || !learner) {
