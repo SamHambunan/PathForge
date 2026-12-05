@@ -186,6 +186,87 @@ PROMPT;
         );
     }
 
+    public function reviewCode(CodeReviewInput $input): CodeReviewDraft
+    {
+        $systemInstruction = <<<'PROMPT'
+You are Pathforge, a pragmatic senior software engineer conducting a structured CodeReview.
+Evaluate the learner's code and browser execution output honestly and concisely:
+- Score overall_score, correctness, readability, and maintainability from 0 to 100.
+- List concrete bugs or edge-case risks in `bugs` (return an empty array `[]` when no bugs are found).
+- Use `severity` values strictly from: `low`, `medium`, `high`, `critical`.
+- Provide 1 to 5 specific, actionable `next_steps`.
+PROMPT;
+
+        $dimensionSchema = [
+            'type' => 'OBJECT',
+            'required' => ['score', 'feedback'],
+            'properties' => [
+                'score' => ['type' => 'INTEGER'],
+                'feedback' => ['type' => 'STRING'],
+            ],
+        ];
+
+        $responseSchema = [
+            'type' => 'OBJECT',
+            'required' => [
+                'overall_score',
+                'summary',
+                'correctness',
+                'readability',
+                'maintainability',
+                'bugs',
+                'next_steps',
+            ],
+            'properties' => [
+                'overall_score' => ['type' => 'INTEGER'],
+                'summary' => ['type' => 'STRING'],
+                'correctness' => $dimensionSchema,
+                'readability' => $dimensionSchema,
+                'maintainability' => $dimensionSchema,
+                'bugs' => [
+                    'type' => 'ARRAY',
+                    'items' => [
+                        'type' => 'OBJECT',
+                        'required' => ['severity', 'line_hint', 'description', 'fix_suggestion'],
+                        'properties' => [
+                            'severity' => ['type' => 'STRING', 'enum' => CodeReviewDraft::BUG_SEVERITIES],
+                            'line_hint' => ['type' => 'STRING'],
+                            'description' => ['type' => 'STRING'],
+                            'fix_suggestion' => ['type' => 'STRING'],
+                        ],
+                    ],
+                ],
+                'next_steps' => [
+                    'type' => 'ARRAY',
+                    'items' => ['type' => 'STRING'],
+                ],
+            ],
+        ];
+
+        $promptSections = [
+            "Language: {$input->language->label()} ({$input->language->value})",
+        ];
+
+        if ($input->lessonTitle !== null && trim($input->lessonTitle) !== '') {
+            $promptSections[] = "Lesson: {$input->lessonTitle}";
+        }
+
+        if ($input->exercisePrompt !== null && trim($input->exercisePrompt) !== '') {
+            $promptSections[] = "Exercise Prompt: {$input->exercisePrompt}";
+        }
+
+        $promptSections[] = "Code:\n```{$input->language->value}\n{$input->code}\n```";
+        $promptSections[] = 'Captured Output: '.($input->executionOutput !== null && $input->executionOutput !== '' ? $input->executionOutput : '(none)');
+        $promptSections[] = 'Captured Error: '.($input->executionError !== null && $input->executionError !== '' ? $input->executionError : '(none)');
+
+        return $this->requestJson(
+            systemInstruction: $systemInstruction,
+            learnerPrompt: implode("\n\n", $promptSections),
+            responseSchema: $responseSchema,
+            hydrator: static fn (array $decoded): CodeReviewDraft => CodeReviewDraft::fromArray($decoded),
+        );
+    }
+
     /**
      * @template T
      *

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\LessonController;
 use App\Http\Controllers\Api\ModuleController;
+use App\Http\Controllers\Api\PlaygroundController;
 use App\Http\Controllers\Api\RoadmapController;
 use Illuminate\Support\Facades\Route;
 
@@ -34,4 +35,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::patch('/lessons/{lesson}/completion', [LessonController::class, 'updateCompletion']);
     Route::delete('/lessons/{lesson}', [LessonController::class, 'destroy']);
     Route::post('/lessons/{lesson}/reorder', [LessonController::class, 'reorder']);
+
+    Route::get('/playground/submissions', [PlaygroundController::class, 'index']);
+    Route::post('/playground/review', [PlaygroundController::class, 'review']);
 });
