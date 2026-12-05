@@ -11,4 +11,14 @@ class RoadmapPolicy
     {
         return $roadmap->user_id === $learner->id;
     }
+
+    public function update(User $learner, Roadmap $roadmap): bool
+    {
+        return $roadmap->user_id === $learner->id;
+    }
+
+    public function delete(User $learner, Roadmap $roadmap): bool
+    {
+        return $roadmap->user_id === $learner->id;
+    }
 }

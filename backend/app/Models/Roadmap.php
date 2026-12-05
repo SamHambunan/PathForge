@@ -29,7 +29,7 @@ class Roadmap extends Model
 
     public function modules(): HasMany
     {
-        return $this->hasMany(Module::class)->orderBy('order_index');
+        return $this->hasMany(Module::class)->orderBy('order_index')->orderBy('id');
     }
 
     public function lessons(): HasManyThrough

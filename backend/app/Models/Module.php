@@ -27,6 +27,6 @@ class Module extends Model
 
     public function lessons(): HasMany
     {
-        return $this->hasMany(Lesson::class)->orderBy('order_index');
+        return $this->hasMany(Lesson::class)->orderBy('order_index')->orderBy('id');
     }
 }
