@@ -267,6 +267,17 @@ PROMPT;
         );
     }
 
+    public function generateTutorMessage(string $systemInstruction, array $messages): string
+    {
+        return $this->requestContent([
+            'systemInstruction' => ['parts' => [['text' => $systemInstruction]]],
+            'contents' => array_map(static fn (array $message): array => [
+                'role' => $message['role'] === 'assistant' ? 'model' : 'user',
+                'parts' => [['text' => $message['content']]],
+            ], $messages),
+        ], trim(...));
+    }
+
     /**
      * @template T
      *
@@ -280,12 +291,7 @@ PROMPT;
         array $responseSchema,
         callable $hydrator,
     ): mixed {
-        if (trim($this->apiKey) === '') {
-            throw GeminiException::unavailable('Gemini API key is not configured.');
-        }
-
-        $url = rtrim($this->baseUrl, '/')."/models/{$this->model}:generateContent";
-        $body = [
+        return $this->requestContent([
             'systemInstruction' => [
                 'parts' => [['text' => $systemInstruction]],
             ],
@@ -299,8 +305,35 @@ PROMPT;
                 'responseMimeType' => 'application/json',
                 'responseSchema' => $responseSchema,
             ],
-        ];
+        ], static function (string $text) use ($hydrator): mixed {
+            try {
+                $decoded = json_decode($text, true, 512, JSON_THROW_ON_ERROR);
+            } catch (JsonException $exception) {
+                throw GeminiException::invalidResponse('Gemini API returned malformed JSON.', $exception);
+            }
 
+            if (! is_array($decoded)) {
+                throw GeminiException::invalidResponse('Gemini API returned a non-object JSON payload.');
+            }
+
+            return $hydrator($decoded);
+        });
+    }
+
+    /**
+     * @template T
+     *
+     * @param  array<string, mixed>  $body
+     * @param  callable(string): T  $parse
+     * @return T
+     */
+    private function requestContent(array $body, callable $parse): mixed
+    {
+        if (trim($this->apiKey) === '') {
+            throw GeminiException::unavailable('Gemini API key is not configured.');
+        }
+
+        $url = rtrim($this->baseUrl, '/')."/models/{$this->model}:generateContent";
         $lastException = null;
 
         for ($attempt = 0; $attempt < 2; $attempt++) {
@@ -327,32 +360,20 @@ PROMPT;
                 continue;
             }
 
-            $text = $response->json('candidates.0.content.parts.0.text');
-            if (! is_string($text) || trim($text) === '') {
+            $text = collect($response->json('candidates.0.content.parts'))
+                ->reject(static fn ($part): bool => data_get($part, 'thought') === true)
+                ->pluck('text')
+                ->filter(static fn ($part): bool => is_string($part))
+                ->implode('');
+
+            if (trim($text) === '') {
                 $lastException = GeminiException::invalidResponse('Gemini API returned an empty candidate payload.');
 
                 continue;
             }
 
             try {
-                $decoded = json_decode($text, true, 512, JSON_THROW_ON_ERROR);
-            } catch (JsonException $exception) {
-                $lastException = GeminiException::invalidResponse(
-                    'Gemini API returned malformed JSON.',
-                    $exception,
-                );
-
-                continue;
-            }
-
-            if (! is_array($decoded)) {
-                $lastException = GeminiException::invalidResponse('Gemini API returned a non-object JSON payload.');
-
-                continue;
-            }
-
-            try {
-                return $hydrator($decoded);
+                return $parse($text);
             } catch (GeminiException $exception) {
                 $lastException = $exception;
             }

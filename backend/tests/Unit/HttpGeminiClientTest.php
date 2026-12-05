@@ -21,6 +21,36 @@ class HttpGeminiClientTest extends TestCase
         Http::preventStrayRequests();
     }
 
+    public function test_tutor_sends_conversation_roles_and_retries_before_returning_all_markdown_parts(): void
+    {
+        Http::fake([
+            'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent' => Http::sequence()
+                ->push(['candidates' => []])
+                ->push(['candidates' => [['content' => ['parts' => [
+                    ['text' => 'Internal reasoning', 'thought' => true],
+                    ['text' => 'Like an **all-or-nothing** transfer.'],
+                    ['text' => "\n\nBoth balances change together."],
+                ]]]]]),
+        ]);
+
+        $message = (new HttpGeminiClient('test-key'))->generateTutorMessage('Teach transactions.', [
+            ['role' => 'user', 'content' => 'What is atomicity?'],
+            ['role' => 'assistant', 'content' => 'All changes succeed or fail together.'],
+            ['role' => 'user', 'content' => 'Give me an analogy.'],
+        ]);
+
+        $this->assertSame("Like an **all-or-nothing** transfer.\n\nBoth balances change together.", $message);
+        Http::assertSentCount(2);
+        Http::assertSent(fn (Request $request): bool => $request->data() === [
+            'systemInstruction' => ['parts' => [['text' => 'Teach transactions.']]],
+            'contents' => [
+                ['role' => 'user', 'parts' => [['text' => 'What is atomicity?']]],
+                ['role' => 'model', 'parts' => [['text' => 'All changes succeed or fail together.']]],
+                ['role' => 'user', 'parts' => [['text' => 'Give me an analogy.']]],
+            ],
+        ]);
+    }
+
     public function test_generate_roadmap_sends_schema_request_and_parses_valid_json(): void
     {
         $expectedPayload = $this->validRoadmapArray(Track::Databases->value);

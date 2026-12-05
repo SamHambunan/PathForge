@@ -27,4 +27,9 @@ interface GeminiClient
      * Generate a structured CodeReview for a Learner's JavaScript or Python Playground submission.
      */
     public function reviewCode(CodeReviewInput $input): CodeReviewDraft;
+
+    /**
+     * @param  list<array{role: 'user'|'assistant', content: string}>  $messages
+     */
+    public function generateTutorMessage(string $systemInstruction, array $messages): string;
 }
