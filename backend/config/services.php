@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    'gemini' => [
+        'api_key' => (string) env('GEMINI_API_KEY', ''),
+        'model' => (string) env('GEMINI_MODEL', 'gemini-2.5-flash'),
+        'fake' => filter_var(env('GEMINI_FAKE', false), FILTER_VALIDATE_BOOL),
+        'base_url' => (string) env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
+        'timeout' => (int) env('GEMINI_TIMEOUT', 30),
+    ],
+
 ];
