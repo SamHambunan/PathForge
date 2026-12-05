@@ -66,7 +66,7 @@ export default function HomePage() {
                   href="/register"
                   className="inline-flex h-10 items-center justify-center rounded-[5px] bg-surface-6 px-5 text-sm font-medium text-surface-white transition-colors duration-150 hover:bg-[#27272a]"
                 >
-                  Create Learner account
+                  Register as a Learner
                 </Link>
                 <Link
                   href="/login"

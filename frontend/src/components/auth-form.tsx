@@ -70,7 +70,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             href={isRegister ? "/login" : "/register"}
             className="text-[13px] font-medium text-surface-5 transition-colors duration-150 hover:text-surface-6"
           >
-            {isRegister ? "Log in instead" : "Create account"}
+            {isRegister ? "Log in instead" : "Register"}
           </Link>
         </div>
       </header>
@@ -78,7 +78,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       <main className="flex flex-1 items-center justify-center px-4 py-10">
         <div className="w-full max-w-[400px] rounded-[6px] border border-surface-2 bg-surface-white p-6 sm:p-7">
           <h1 className="text-xl font-semibold tracking-[-0.02em] text-surface-6">
-            {isRegister ? "Create Learner account" : "Log in to Pathforge"}
+            {isRegister ? "Register as a Learner" : "Log in to Pathforge"}
           </h1>
           <p className="mt-1.5 text-[13px] leading-5 text-surface-5">
             {isRegister
@@ -89,7 +89,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           {formError && (
             <div
               role="alert"
-              className="mt-5 rounded-[5px] border border-[#fca5a5] bg-[#fef2f2] px-3.5 py-2.5 text-[13px] text-weak"
+              className="mt-5 rounded-[5px] border border-weak-border bg-weak-bg px-3.5 py-2.5 text-[13px] text-weak"
             >
               {formError}
             </div>
@@ -195,16 +195,16 @@ export function AuthForm({ mode }: AuthFormProps) {
             >
               {submitting
                 ? isRegister
-                  ? "Creating account…"
+                  ? "Registering…"
                   : "Logging in…"
                 : isRegister
-                  ? "Create account"
+                  ? "Register"
                   : "Log in"}
             </button>
           </form>
 
           <p className="mt-5 border-t border-surface-2 pt-4 text-[13px] text-surface-5">
-            {isRegister ? "Already have an account? " : "New to Pathforge? "}
+            {isRegister ? "Already registered? " : "New to Pathforge? "}
             <Link
               href={isRegister ? "/login" : "/register"}
               className="font-medium text-surface-6 underline underline-offset-4 transition-opacity duration-150 hover:opacity-75"

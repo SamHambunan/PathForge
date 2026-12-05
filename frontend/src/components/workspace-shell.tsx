@@ -6,9 +6,48 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
 import { BrandMark } from "@/components/brand-mark";
 
-const WORKSPACE_NAV = [
-  { href: "/dashboard", label: "Dashboard" },
-] as const;
+const WORKSPACE_NAV = [{ href: "/dashboard", label: "Dashboard" }] as const;
+
+function NavLinks({
+  pathname,
+  variant,
+  onNavigate,
+}: {
+  pathname: string;
+  variant: "bar" | "mobile" | "rail";
+  onNavigate?: () => void;
+}) {
+  return (
+    <>
+      {WORKSPACE_NAV.map((item) => {
+        const isActive = pathname === item.href;
+        const className =
+          variant === "rail"
+            ? `block rounded-[5px] border px-3 py-2 text-[13px] transition-colors duration-150 ${
+                isActive
+                  ? "border-surface-6 bg-surface-white font-semibold text-surface-6"
+                  : "border-transparent font-medium text-surface-5 hover:border-surface-2 hover:bg-surface-white hover:text-surface-6"
+              }`
+            : `rounded-[5px] px-3 ${variant === "mobile" ? "py-2 text-sm" : "py-1.5 text-[13px]"} transition-colors duration-150 ${
+                isActive
+                  ? "bg-surface-1 font-semibold text-surface-6"
+                  : "font-medium text-surface-5 hover:bg-surface-0 hover:text-surface-6"
+              }`;
+
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={onNavigate}
+            className={className}
+          >
+            {item.label}
+          </Link>
+        );
+      })}
+    </>
+  );
+}
 
 export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -106,23 +145,11 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
         <div className="flex h-full items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-6">
             <BrandMark href="/dashboard" />
-            <nav aria-label="Primary" className="hidden md:flex items-center gap-1">
-              {WORKSPACE_NAV.map((item) => {
-                const isActive = pathname === item.href;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`rounded-[5px] px-3 py-1.5 text-[13px] transition-colors duration-150 ${
-                      isActive
-                        ? "bg-surface-1 font-semibold text-surface-6"
-                        : "font-medium text-surface-5 hover:bg-surface-0 hover:text-surface-6"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
+            <nav
+              aria-label="Primary"
+              className="hidden md:flex lg:hidden items-center gap-1"
+            >
+              <NavLinks pathname={pathname} variant="bar" />
             </nav>
           </div>
 
@@ -178,23 +205,11 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
             className="border-b border-surface-2 bg-surface-white px-4 py-3 md:hidden"
           >
             <nav aria-label="Mobile Primary" className="flex flex-col gap-1">
-              {WORKSPACE_NAV.map((item) => {
-                const isActive = pathname === item.href;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`rounded-[5px] px-3 py-2 text-sm transition-colors duration-150 ${
-                      isActive
-                        ? "bg-surface-1 font-semibold text-surface-6"
-                        : "font-medium text-surface-5 hover:bg-surface-0 hover:text-surface-6"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
+              <NavLinks
+                pathname={pathname}
+                variant="mobile"
+                onNavigate={() => setMobileMenuOpen(false)}
+              />
             </nav>
             <div className="mt-3 flex items-center justify-between border-t border-surface-2 pt-3">
               <div className="min-w-0">
@@ -225,22 +240,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
               Workspace
             </p>
             <nav aria-label="Workspace Sidebar" className="mt-2 space-y-1">
-              {WORKSPACE_NAV.map((item) => {
-                const isActive = pathname === item.href;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`block rounded-[5px] border px-3 py-2 text-[13px] transition-colors duration-150 ${
-                      isActive
-                        ? "border-surface-6 bg-surface-white font-semibold text-surface-6"
-                        : "border-transparent font-medium text-surface-5 hover:border-surface-2 hover:bg-surface-white hover:text-surface-6"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
+              <NavLinks pathname={pathname} variant="rail" />
             </nav>
           </div>
 
