@@ -303,6 +303,11 @@ MERMAID;
         ]);
     }
 
+    public function generateTutorMessage(string $systemInstruction, array $messages): string
+    {
+        return '**Try a small example.** Pick one step from the Lesson, write down what goes in and what should come out, then change the input and see what happens.';
+    }
+
     private function inferTrack(string $goalPrompt): Track
     {
         $prompt = strtolower($goalPrompt);

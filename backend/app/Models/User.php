@@ -46,4 +46,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(PlaygroundSubmission::class);
     }
+
+    public function tutorMessages(): HasMany
+    {
+        return $this->hasMany(TutorMessage::class);
+    }
 }

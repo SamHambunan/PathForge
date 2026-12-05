@@ -396,7 +396,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
           </div>
         </aside>
 
-        <main className="bg-surface-white px-4 py-6 sm:px-8 sm:py-8">
+        <main className="min-w-0 bg-surface-white px-4 py-6 sm:px-8 sm:py-8 [--tutor-width:min(26rem,38vw)] md:has-[[data-lesson-tutor][open]]:pr-[calc(var(--tutor-width)+2rem)]">
           {children}
         </main>
       </div>
