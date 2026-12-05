@@ -7,7 +7,10 @@ import { useAuth } from "@/components/auth-provider";
 import { BrandMark } from "@/components/brand-mark";
 import { useRoadmapWorkspace } from "@/components/roadmap-workspace-provider";
 
-const WORKSPACE_NAV = [{ href: "/dashboard", label: "Dashboard" }] as const;
+const WORKSPACE_NAV = [
+  { href: "/dashboard", label: "Dashboard" },
+  { href: "/playground", label: "Playground" },
+] as const;
 
 function NavLinks({
   pathname,

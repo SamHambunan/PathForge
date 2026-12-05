@@ -399,3 +399,88 @@ export function updateLessonCompletion(
     body: JSON.stringify({ is_completed: isCompleted }),
   });
 }
+
+export type PlaygroundLanguage = "javascript" | "python";
+
+export const PLAYGROUND_LANGUAGE_LABELS: Record<PlaygroundLanguage, string> = {
+  javascript: "JavaScript",
+  python: "Python",
+};
+
+export interface CodeReviewDimension {
+  score: number;
+  feedback: string;
+}
+
+export interface CodeReviewBug {
+  severity: "low" | "medium" | "high" | "critical";
+  line_hint: string;
+  description: string;
+  fix_suggestion: string;
+}
+
+export interface CodeReview {
+  overall_score: number;
+  summary: string;
+  correctness: CodeReviewDimension;
+  readability: CodeReviewDimension;
+  maintainability: CodeReviewDimension;
+  bugs: CodeReviewBug[];
+  next_steps: string[];
+}
+
+export interface PlaygroundSubmission {
+  id: number;
+  lesson_id: number | null;
+  lesson?: {
+    id: number;
+    title: string;
+  } | null;
+  language: PlaygroundLanguage;
+  language_label: string;
+  code: string;
+  execution_output: string | null;
+  execution_error: string | null;
+  review: CodeReview | null;
+  created_at: string;
+}
+
+export interface PlaygroundSubmissionsResponse {
+  submissions: PlaygroundSubmission[];
+}
+
+export interface PlaygroundSubmissionResponse {
+  submission: PlaygroundSubmission;
+}
+
+export function fetchPlaygroundSubmissions(
+  lessonId?: number,
+  signal?: AbortSignal,
+): Promise<PlaygroundSubmissionsResponse> {
+  const query =
+    typeof lessonId === "number"
+      ? `?lesson_id=${encodeURIComponent(String(lessonId))}`
+      : "";
+
+  return apiFetch<PlaygroundSubmissionsResponse>(
+    `/api/playground/submissions${query}`,
+    {
+      method: "GET",
+      signal,
+    },
+  );
+}
+
+export function submitPlaygroundReview(input: {
+  language: PlaygroundLanguage;
+  code: string;
+  lesson_id?: number | null;
+  execution_output?: string | null;
+  execution_error?: string | null;
+}): Promise<PlaygroundSubmissionResponse> {
+  return apiFetch<PlaygroundSubmissionResponse>("/api/playground/review", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+

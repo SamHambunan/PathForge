@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { CodingPlayground } from "@/components/coding-playground";
 import { LessonMarkdown } from "@/components/lesson-markdown";
 import { MermaidDiagram } from "@/components/mermaid-diagram";
 import {
   ApiError,
+  PLAYGROUND_LANGUAGE_LABELS,
   fetchLesson,
   updateLessonCompletion,
   type LessonDetail,
@@ -128,6 +130,16 @@ export function LessonWorkspace({ lessonId }: { lessonId: number }) {
   const [isUpdatingCompletion, setIsUpdatingCompletion] = useState(false);
   const [completionError, setCompletionError] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [isPlaygroundOpen, setIsPlaygroundOpen] = useState(false);
+  const [hasOpenedPlayground, setHasOpenedPlayground] = useState(false);
+
+  function togglePlayground() {
+    setIsPlaygroundOpen((prev) => {
+      const next = !prev;
+      if (next) setHasOpenedPlayground(true);
+      return next;
+    });
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -266,7 +278,14 @@ export function LessonWorkspace({ lessonId }: { lessonId: number }) {
   const { content } = lesson;
 
   return (
-    <article className="mx-auto max-w-[70ch] space-y-8 pb-8">
+    <div
+      className={`mx-auto transition-[max-width,grid-template-columns,gap] duration-200 ease-out lg:grid lg:items-start ${
+        isPlaygroundOpen
+          ? "max-w-[72rem] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
+          : "max-w-[44rem] gap-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,0fr)]"
+      }`}
+    >
+      <article className="min-w-0 space-y-8 pb-8">
       <nav
         aria-label="Lesson breadcrumb"
         className="flex flex-wrap items-center gap-1.5 text-xs text-surface-5"
@@ -300,11 +319,43 @@ export function LessonWorkspace({ lessonId }: { lessonId: number }) {
             <p className="text-sm leading-6 text-surface-5">{lesson.summary}</p>
           </div>
 
-          <CompletionToggleButton
-            isCompleted={lesson.is_completed}
-            isUpdating={isUpdatingCompletion}
-            onToggle={handleToggleCompletion}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-expanded={isPlaygroundOpen}
+              onClick={togglePlayground}
+              className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-[5px] border px-3 text-[13px] font-medium transition-colors duration-150 ${
+                isPlaygroundOpen
+                  ? "border-surface-6 bg-surface-1 text-surface-6"
+                  : "border-surface-3 bg-surface-white text-surface-6 hover:bg-surface-1"
+              }`}
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M5.5 4.5L2 8L5.5 11.5M10.5 4.5L14 8L10.5 11.5"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <span>
+                {isPlaygroundOpen ? "Close Playground" : "Open Playground"}
+              </span>
+            </button>
+
+            <CompletionToggleButton
+              isCompleted={lesson.is_completed}
+              isUpdating={isUpdatingCompletion}
+              onToggle={handleToggleCompletion}
+            />
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 text-xs text-surface-5">
@@ -490,6 +541,35 @@ export function LessonWorkspace({ lessonId }: { lessonId: number }) {
         </ul>
       </section>
 
+      <section aria-labelledby="exercise-heading" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2
+            id="exercise-heading"
+            className="text-lg font-semibold tracking-[-0.015em] text-surface-6"
+          >
+            Coding Exercise
+          </h2>
+          <span className="rounded-[4px] border border-surface-2 bg-surface-0 px-2 py-0.5 font-mono text-xs font-medium text-surface-6">
+            {PLAYGROUND_LANGUAGE_LABELS[content.playground_exercise.language]}
+          </span>
+        </div>
+
+        <div className="rounded-[6px] border border-surface-2 bg-surface-0 p-4 space-y-3">
+          <p className="text-sm leading-6 text-surface-6">
+            {content.playground_exercise.prompt}
+          </p>
+          <button
+            type="button"
+            onClick={togglePlayground}
+            className="inline-flex h-8 cursor-pointer items-center rounded-[5px] border border-surface-3 bg-surface-white px-3 text-xs font-medium text-surface-6 transition-colors duration-150 hover:bg-surface-1"
+          >
+            {isPlaygroundOpen
+              ? "Hide Split Playground"
+              : "Practice in Split Playground"}
+          </button>
+        </div>
+      </section>
+
       <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-surface-2 pt-6">
         <Link
           href="/dashboard"
@@ -505,5 +585,28 @@ export function LessonWorkspace({ lessonId }: { lessonId: number }) {
         />
       </footer>
     </article>
+
+      <div
+        aria-hidden={!isPlaygroundOpen}
+        inert={isPlaygroundOpen ? undefined : true}
+        className={`min-w-0 overflow-hidden transition-opacity duration-200 ease-out lg:sticky lg:top-20 ${
+          isPlaygroundOpen
+            ? "mt-6 opacity-100 lg:mt-0"
+            : "pointer-events-none max-h-0 opacity-0"
+        }`}
+      >
+        {hasOpenedPlayground && (
+          <CodingPlayground
+            variant="split"
+            lessonId={lesson.id}
+            lessonTitle={lesson.title}
+            exercisePrompt={content.playground_exercise.prompt}
+            initialLanguage={content.playground_exercise.language}
+            initialCode={content.playground_exercise.starter_code}
+            onClose={() => setIsPlaygroundOpen(false)}
+          />
+        )}
+      </div>
+    </div>
   );
 }
