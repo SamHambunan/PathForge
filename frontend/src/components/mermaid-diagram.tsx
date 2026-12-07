@@ -33,7 +33,7 @@ export function MermaidDiagram({ definition }: { definition: string }) {
           securityLevel: "strict",
           suppressErrorRendering: true,
           theme: "base",
-          flowchart: { htmlLabels: false },
+          htmlLabels: false,
           themeVariables: {
             background: "#fafafa",
             primaryColor: "#ffffff",
